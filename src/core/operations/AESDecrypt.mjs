@@ -22,7 +22,7 @@ class AESDecrypt extends Operation {
 
         this.name = "AES Decrypt";
         this.module = "Ciphers";
-        this.description = "Advanced Encryption Standard (AES) is a U.S. Federal Information Processing Standard (FIPS). It was selected after a 5-year process where 15 competing designs were evaluated.<br><br><b>Key:</b> The following algorithms will be used based on the size of the key:<ul><li>16 bytes = AES-128</li><li>24 bytes = AES-192</li><li>32 bytes = AES-256</li></ul><br><br><b>IV:</b> The Initialization Vector should be 16 bytes long. If not entered, it will default to 16 null bytes.<br><br><b>Padding:</b> In CBC and ECB mode, PKCS#7 padding will be used as a default.<br><br><b>GCM Tag:</b> This field is ignored unless 'GCM' mode is used.";
+        this.description = "Advanced Encryption Standard (AES) is a U.S. Federal Information Processing Standard (FIPS). It was selected after a 5-year process where 15 competing designs were evaluated.<br><br><b>Key:</b> The following algorithms will be used based on the size of the key:<ul><li>16 bytes = AES-128</li><li>24 bytes = AES-192</li><li>32 bytes = AES-256</li></ul><br><br><b>IV:</b> The Initialization Vector should be 16 bytes long. If not entered, it will default to 16 null bytes.<br><br><b>Padding:</b> In CBC and ECB mode, PKCS#7 padding will be used as a default.<br><br><b>GCM Tag:</b> This field is ignored unless 'GCM' mode is used. Truncated tags of 16, 15, 14, 13, 12, 8 or 4 bytes are accepted.";
         this.infoURL = "https://wikipedia.org/wiki/Advanced_Encryption_Standard";
         this.inputType = "string";
         this.outputType = "string";
@@ -184,9 +184,25 @@ The following algorithms will be used based on the size of the key:
             };
         }
 
+        // node-forge defaults the GCM tag to 16 bytes and rejects any other
+        // length unless tagLength (in bits) is set. NIST SP 800-38D allows
+        // 128, 120, 112, 104, 96, 64 and 32 bits. An empty tag keeps the
+        // historical default rather than passing a length of 0.
+        let gcmTagLength;
+        if (mode === "GCM" && gcmTag.length > 0) {
+            const supportedTagBytes = [16, 15, 14, 13, 12, 8, 4];
+            if (supportedTagBytes.indexOf(gcmTag.length) < 0) {
+                throw new OperationError(`Invalid GCM authentication tag length: ${gcmTag.length} bytes
+
+Supported tag lengths are 16, 15, 14, 13, 12, 8 and 4 bytes.`);
+            }
+            gcmTagLength = gcmTag.length * 8;
+        }
+
         decipher.start({
             iv: iv.length === 0 ? "" : iv,
             tag: mode === "GCM" ? gcmTag : undefined,
+            tagLength: gcmTagLength,
             additionalData: mode === "GCM" ? aad : undefined
         });
         decipher.update(forge.util.createBuffer(input));
