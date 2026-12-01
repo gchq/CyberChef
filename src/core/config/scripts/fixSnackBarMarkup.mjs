@@ -11,11 +11,23 @@
 
 /* eslint no-console: ["off"] */
 
-import { readFileSync, writeFileSync } from "fs";
-import { join } from "path";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 
-// Base directory of snackbarjs source
-const filePath = join(process.cwd(), "node_modules/snackbarjs/src/snackbar.js");
+const require = createRequire(import.meta.url);
+
+let filePath;
+try {
+    filePath = require.resolve("snackbarjs");
+} catch {
+    console.warn("Warning: Could not resolve snackbarjs; skipping markup fix.");
+    process.exit(0);
+}
+
+if (!existsSync(filePath)) {
+    console.warn(`Warning: ${filePath} does not exist; skipping snackbarjs markup fix.`);
+    process.exit(0);
+}
 
 const content = readFileSync(filePath, "utf8");
 
@@ -25,4 +37,6 @@ const updated = content.replace(
     "<div id=snackbar-container>"
 );
 
-writeFileSync(filePath, updated, "utf8");
+if (updated !== content) {
+    writeFileSync(filePath, updated, "utf8");
+}

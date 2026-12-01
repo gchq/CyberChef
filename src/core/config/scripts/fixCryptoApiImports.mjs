@@ -11,11 +11,24 @@
 
 /* eslint no-console: ["off"] */
 
-import { readdirSync, readFileSync, writeFileSync } from "fs";
-import { join } from "path";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
 
-// Base directory of crypto-api source
-const baseDir = join(process.cwd(), "node_modules/crypto-api/src");
+const require = createRequire(import.meta.url);
+
+let baseDir;
+try {
+    baseDir = dirname(require.resolve("crypto-api/src/crypto-api.mjs"));
+} catch {
+    console.warn("Warning: Could not resolve crypto-api; skipping import fix.");
+    process.exit(0);
+}
+
+if (!existsSync(baseDir)) {
+    console.warn(`Warning: ${baseDir} does not exist; skipping crypto-api import fix.`);
+    process.exit(0);
+}
 
 /**
  * Recursively walk a directory, updating import statements
