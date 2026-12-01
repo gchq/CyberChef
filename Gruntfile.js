@@ -53,7 +53,13 @@ module.exports = function (grunt) {
 
     grunt.registerTask("testnodeconsumer",
         "A task which checks whether consuming CJS and ESM apps work with the CyberChef build",
-        ["exec:setupNodeConsumers", "exec:testCJSNodeConsumer", "exec:testESMNodeConsumer", "exec:teardownNodeConsumers"]);
+        [
+            "exec:setupNodeConsumers",
+            "exec:testCJSNodeConsumer",
+            "exec:testESMNodeConsumer",
+            "exec:teardownNodeConsumers",
+            "exec:testTarballNodeConsumer",
+        ]);
 
     grunt.registerTask("default",
         "Lints the code base",
@@ -421,6 +427,10 @@ module.exports = function (grunt) {
                     `cd ${nodeConsumerTestPath}`,
                     `node ${nodeFlags} esm-consumer.mjs`,
                 ]),
+                stdout: false,
+            },
+            testTarballNodeConsumer: {
+                command: `node ${nodeFlags} tests/node/testTarballConsumer.mjs`,
                 stdout: false,
             },
             fixCryptoApiImports: {
