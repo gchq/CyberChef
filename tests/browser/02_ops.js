@@ -25,6 +25,22 @@ module.exports = {
             .click("#auto-bake-label");
     },
 
+    "Libsodium sealed boxes in the browser": browser => {
+        const plaintext = "CyberChef sealed box",
+            publicKey = "B6N8vBQgk8i3VdwbEOhstCY3StFqqFPtC9/AsrhtHHw=",
+            privateKey = "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+            sealed = "0f260af37616ff7ddfc7223f8e2a4c140d7f6b8caae301489d40390b3ac42737dc24738fbf6512b9e50fac7d9a63d3fdbcd0eb34c1e6d50387975c57cc3c41f54ba0add0";
+
+        bakeOp(browser, ["From Hex", "Libsodium Sealed Box Decrypt"], sealed, [["None"], [privateKey]]);
+        browser.expect.element("#output-text .cm-content").text.to.equal(plaintext);
+
+        utils.loadRecipe(browser, ["Libsodium Sealed Box Encrypt", "To Hex"], plaintext, [[""], ["None", 0]]);
+        browser.setValue("#rec-list input[arg-name='Recipient public key']", publicKey);
+        browser.waitForElementVisible("#stale-indicator", 5000);
+        utils.bake(browser);
+        browser.expect.element("#output-text .cm-content").text.to.match(/^[0-9a-f]{136}$/);
+    },
+
     "Sanity check operations": async browser => {
         const Images = await import("../samples/Images.mjs");
         testOp(browser, "A1Z26 Cipher Decode", "20 5 19 20 15 21 20 16 21 20", "testoutput");

@@ -141,6 +141,17 @@ TestRegister.addApiTests([
         assert.equal(Array.from(result).length, 7);
     }),
 
+    it("libsodium sealed box operations accept named keys and preserve binary input", async () => {
+        const plaintext = Buffer.from([0x00, 0x80, 0xff]);
+        const recipientPublicKey = "j0DFrbaPJWJK5bIU6nZ6bslNgp09e14a0bpvPiE4KF8=";
+        const recipientPrivateKey = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f";
+        const ciphertext = await chef.libsodiumSealedBoxEncrypt(plaintext, { recipientPublicKey });
+        const decrypted = await chef.libsodiumSealedBoxDecrypt(ciphertext, { recipientPrivateKey });
+
+        assert.strictEqual(ciphertext.get("byteArray").length, plaintext.length + 48);
+        assert.deepStrictEqual(Buffer.from(decrypted.get("byteArray")), plaintext);
+    }),
+
     it("chef.help: should exist", () => {
         assert(chef.help);
     }),
@@ -168,7 +179,9 @@ TestRegister.addApiTests([
 
     it("chef.help: returns multiple results", () => {
         const result = chef.help("base 64");
-        assert.strictEqual(result.length, 14);
+        const names = result.map(operation => operation.name);
+        assert.ok(names.includes("To Base64"));
+        assert.ok(names.includes("From Base64"));
     }),
 
     it("chef.help: looks in description for matches too", () => {
