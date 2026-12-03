@@ -5,7 +5,7 @@
  */
 
 import Operation from "../Operation.mjs";
-import {COMPRESSION_TYPE} from "../lib/Zlib.mjs";
+import {COMPRESSION_TYPE, deflateEmpty} from "../lib/Zlib.mjs";
 import rawdeflate from "zlibjs/bin/rawdeflate.min.js";
 
 const Zlib = rawdeflate.Zlib;
@@ -48,6 +48,11 @@ class RawDeflate extends Operation {
      * @returns {ArrayBuffer}
      */
     run(input, args) {
+        // zlibjs produces corrupt output for empty input, so the correct
+        // constant stream is emitted directly instead.
+        if (input.byteLength === 0) {
+            return deflateEmpty(args[0]).buffer;
+        }
         const deflate = new Zlib.RawDeflate(new Uint8Array(input), {
             compressionType: RAW_COMPRESSION_TYPE_LOOKUP[args[0]]
         });
