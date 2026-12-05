@@ -209,6 +209,8 @@
             "PGP Encrypt and Sign",
             "PGP Decrypt and Verify",
             "Parse PGP Key",
+            "Libsodium Sealed Box Encrypt",
+            "Libsodium Sealed Box Decrypt",
             "Generate RSA Key Pair",
             "RSA Sign",
             "RSA Verify",
