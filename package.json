@@ -1,6 +1,6 @@
 {
   "name": "cyberchef",
-  "version": "11.6.0",
+  "version": "11.7.0",
   "description": "The Cyber Swiss Army Knife for encryption, encoding, compression and data analysis.",
   "author": "GCHQ <CyberChef@gchq.gov.uk>",
   "homepage": "https://gchq.github.io/CyberChef",
@@ -196,12 +196,12 @@
     "zlibjs": "^0.3.1"
   },
   "overrides": {
-      "grunt-chmod": {
-        "shelljs": "^0.10.0"
-      },
-      "nightwatch": {
-        "mocha": "^12.0.3"
-      }
+    "grunt-chmod": {
+      "shelljs": "^0.10.0"
+    },
+    "nightwatch": {
+      "mocha": "^12.0.3"
+    }
   },
   "allowScripts": {
     "@nightwatch/nightwatch-inspector@1.0.1": true,
