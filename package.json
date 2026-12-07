@@ -63,7 +63,7 @@
     "css-loader": "^7.1.5",
     "eslint": "^10.16.0",
     "eslint-plugin-jsdoc": "^64.5.4",
-    "glob": "^13.0.7",
+    "glob": "^14.0.6",
     "globals": "^17.15.0",
     "grunt": "^1.6.3",
     "grunt-chmod": "~1.1.1",
