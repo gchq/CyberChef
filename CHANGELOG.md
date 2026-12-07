@@ -13,6 +13,21 @@ All major and minor version changes will be documented in this file. Details of 
 
 ## Details
 
+### [11.7.0] - 2026-12-07
+- chore (deps): bump cross-spawn from 7.0.6 to 7.1.2  | [#2997]
+- chore (deps): bump websocket-driver from 0.7.5 to 0.8.3  | [#2998]
+- chore (deps): bump http-proxy-middleware from 4.2.0 to 4.2.2  | [#2996]
+- chore (deps): bump the patch-updates group across 1 directory with 10 updates  | [#2995]
+- chore (deps): bump the minor-updates group with 7 updates  | [#2990]
+- Revert "Add workflow to auto-reject untrusted PRs" [@GCHQDeveloper581] | [#2986]
+- Remove need for snackbar fixup by vendoring in the affected code [@GCHQDeveloper581] | [#2984]
+- chore (deps): bump node-forge from 1.4.3 to 1.4.4 in the patch-updates group  | [#2972]
+- Remove many dependency CVEs by updates/overrides [@GCHQDeveloper581] | [#2969]
+- perf(ux): add font-display: swap to Material Icons @font-face [@GCHQDeveloper581] [@dem0ns] | [#2967]
+- chore (deps): bump the minor-updates group across 1 directory with 7 updates  | [#2966]
+- chore (deps): bump the patch-updates group with 5 updates  | [#2958]
+- Update jimp to 1.7.0 [@GCHQDeveloper581] | [#2957]
+
 ### [11.6.0] - 2026-11-20
 This release includes a security fix
 - chore (deps): bump basic-ftp and proxy-agent  | [#2948]
@@ -902,6 +917,7 @@ Breaking changes:
 ## [4.0.0] - 2016-11-28
 -  Initial open source commit [@n1474335] | [b1d73a72](https://github.com/gchq/CyberChef/commit/b1d73a725dc7ab9fb7eb789296efd2b7e4b08306)
 
+[11.7.0]: https://github.com/gchq/CyberChef/releases/tag/v11.7.0
 [11.6.0]: https://github.com/gchq/CyberChef/releases/tag/v11.6.0
 [11.5.0]: https://github.com/gchq/CyberChef/releases/tag/v11.5.0
 [11.4.0]: https://github.com/gchq/CyberChef/releases/tag/v11.4.0
@@ -1231,6 +1247,7 @@ Breaking changes:
 [@Copilot]: https://github.com/Copilot
 [@sollie]: https://github.com/sollie
 [@nipunhsud]: https://github.com/nipunhsud
+[@dem0ns]: https://github.com/dem0ns
 
 
 [8ad18b]: https://github.com/gchq/CyberChef/commit/8ad18bc7db6d9ff184ba3518686293a7685bf7b7
@@ -1739,3 +1756,17 @@ Breaking changes:
 [#2843]: https://github.com/gchq/CyberChef/pull/2843
 [#2844]: https://github.com/gchq/CyberChef/pull/2844
 [#2647]: https://github.com/gchq/CyberChef/pull/2647
+[#2997]: https://github.com/gchq/CyberChef/pull/2997
+[#2998]: https://github.com/gchq/CyberChef/pull/2998
+[#2996]: https://github.com/gchq/CyberChef/pull/2996
+[#2995]: https://github.com/gchq/CyberChef/pull/2995
+[#2990]: https://github.com/gchq/CyberChef/pull/2990
+[#2986]: https://github.com/gchq/CyberChef/pull/2986
+[#2984]: https://github.com/gchq/CyberChef/pull/2984
+[#2972]: https://github.com/gchq/CyberChef/pull/2972
+[#2969]: https://github.com/gchq/CyberChef/pull/2969
+[#2967]: https://github.com/gchq/CyberChef/pull/2967
+[#2966]: https://github.com/gchq/CyberChef/pull/2966
+[#2958]: https://github.com/gchq/CyberChef/pull/2958
+[#2957]: https://github.com/gchq/CyberChef/pull/2957
+
