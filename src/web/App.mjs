@@ -837,6 +837,17 @@ class App {
      * @param {event} e
      */
     popState(e) {
+        // Links inside CyberChef, such as the suggestions shown by the Magic
+        // operation, only set the recipe. If the new URL has no input but the
+        // URL we last wrote did, carry that input over so it isn't dropped.
+        const lastInput = (this.lastStateUrl || "").match(/[#&](input=[^&]*)/);
+        const newHash = window.location.hash;
+
+        if (lastInput && !/[#&]input=/.test(newHash)) {
+            const hash = newHash ? `${newHash}&${lastInput[1]}` : `#${lastInput[1]}`;
+            window.history.replaceState({}, document.title, hash);
+        }
+
         this.loadURIParams();
     }
 
