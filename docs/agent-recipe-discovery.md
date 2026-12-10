@@ -33,3 +33,22 @@ revocation while an evaluation is in flight.
 The output limit is checked after execution. Decompression and intermediate
 stages can allocate more memory before the check runs. Batch evaluation and
 experiment history are deferred.
+
+## Develop and test in Chrome
+
+1. Enable `chrome://flags/#enable-webmcp-testing` in a local Chrome profile and restart Chrome.
+2. Serve CyberChef on localhost or HTTPS. Open CyberChef and enable **Agent access**.
+3. In Chrome DevTools, open **Application → WebMCP** to inspect tools, schemas, calls, and responses.
+4. Load the synthetic fixture before enabling **Share content** for an agent test.
+
+Chrome offers an origin trial for hosted evaluation. Local development can use
+the testing flag. See [Chrome's WebMCP setup guide](https://developer.chrome.com/docs/ai/webmcp)
+and [DevTools WebMCP documentation](https://developer.chrome.com/docs/devtools/application/webmcp).
+
+For repeatable integration tests, use `document.modelContext.getTools()` and
+`executeTool()` in a browser harness. To test whether a model chooses and
+sequences tools from a natural-language request, use Chrome's optional Model
+Context Tool Inspector or Example Agentic Chrome Extension with the synthetic
+fixture. Those extensions are development clients. CyberChef exposes tools
+through the browser API with no extension dependency. See
+[Chrome's agent-testing guidance](https://developer.chrome.com/docs/ai/webmcp#imitate-an-agent-to-test-your-tools).
