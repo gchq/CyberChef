@@ -2,8 +2,8 @@
  * Match a bounded UTF-8 or hexadecimal byte crib.
  *
  * @param {Uint8Array} bytes
- * @param {Object} crib
- * @returns {Object}
+ * @param {import("./webmcpContract.mjs").Crib} [crib]
+ * @returns {import("./webmcpContract.mjs").CribResult}
  */
 export function matchCribBytes(bytes, crib) {
     if (!crib) return {evaluated: false};
@@ -11,7 +11,7 @@ export function matchCribBytes(bytes, crib) {
     if (crib.type === "utf8" && typeof crib.value === "string" && crib.value.length > 0 && crib.value.length <= 256) {
         needle = new TextEncoder().encode(crib.value);
     } else if (crib.type === "hex" && typeof crib.value === "string" && /^(?:[0-9a-fA-F]{2}){1,128}$/.test(crib.value)) {
-        needle = new Uint8Array(crib.value.match(/../g).map(byte => parseInt(byte, 16)));
+        needle = new Uint8Array((crib.value.match(/../g) || []).map(byte => parseInt(byte, 16)));
     } else {
         throw new Error("Crib must be up to 256 UTF-8 characters or 128 hex bytes");
     }
@@ -33,7 +33,7 @@ export function matchCribBytes(bytes, crib) {
  * Summarize raw output bytes without decoding them for entropy calculation.
  *
  * @param {Uint8Array} bytes
- * @returns {Object}
+ * @returns {import("./webmcpContract.mjs").ByteEvidence}
  */
 export function analyzeBytes(bytes) {
     const frequencies = new Uint32Array(256);
@@ -48,7 +48,11 @@ export function analyzeBytes(bytes) {
     }
     let validUtf8 = true;
     try {
-        new TextDecoder("utf-8", {fatal: true}).decode(bytes);
+        const decoder = new TextDecoder("utf-8", {fatal: true});
+        for (let offset = 0; offset < bytes.length; offset += 65536) {
+            decoder.decode(bytes.subarray(offset, offset + 65536), {stream: true});
+        }
+        decoder.decode();
     } catch {
         validUtf8 = false;
     }
@@ -58,7 +62,7 @@ export function analyzeBytes(bytes) {
 /**
  * Keep operation identity while redacting recipe argument values.
  *
- * @param {Object[]} recipe
+ * @param {import("./webmcpContract.mjs").RecipeStep[]} recipe
  * @returns {Object[]}
  */
 export function redactRecipeArguments(recipe) {

@@ -7,6 +7,8 @@
  */
 
 import Chef from "./Chef.mjs";
+import {runExperiment} from "./webmcpExperiment.mjs";
+import {failure} from "./webmcpContract.mjs";
 import OperationConfig from "./config/OperationConfig.json" with { type: "json" };
 import OpModules from "./config/modules/OpModules.mjs";
 import loglevelMessagePrefix from "loglevel-message-prefix";
@@ -53,6 +55,9 @@ self.addEventListener("message", function(e) {
     switch (r.action) {
         case "bake":
             bake(r.data);
+            break;
+        case "evaluate":
+            evaluate(r.data);
             break;
         case "validateRecipe":
             validateRecipe(r.data);
@@ -103,18 +108,10 @@ async function bake(data) {
     self.loadRequiredModules(data.recipeConfig);
     try {
         self.inputNum = data.inputNum === undefined ? -1 : data.inputNum;
-        const options = Object.assign({}, data.options);
-        if (data.observeStages) {
-            options.onStage = (step, dish) => {
-                const value = dish.value;
-                const transferable = value instanceof ArrayBuffer ? [value] : undefined;
-                self.postMessage({action: "stageObservation", data: {step, value}}, transferable);
-            };
-        }
         const response = await self.chef.bake(
             data.input,          // The user's input
             data.recipeConfig,   // The configuration of the recipe
-            options              // Options set by the user
+            data.options         // Options set by the user
         );
 
         const transferable = (response.dish.value instanceof ArrayBuffer) ?
@@ -141,6 +138,19 @@ async function bake(data) {
         });
     }
     self.inputNum = -1;
+}
+
+
+/** @param {Extract<import("./webmcpContract.mjs").ExperimentRequest, {action: "evaluate"}>["data"]} data */
+async function evaluate(data) {
+    let result;
+    try {
+        self.loadRequiredModules(data.recipe);
+        result = await runExperiment(data);
+    } catch (error) {
+        result = failure(error);
+    }
+    self.postMessage({action: "evaluationComplete", data: result}, result.status === "success" ? [result.output] : []);
 }
 
 

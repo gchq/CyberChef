@@ -265,7 +265,7 @@ class App {
     /** Adds explicit, opt-in controls for browser agent access. */
     setupWebMCPControls() {
         const controls = document.querySelector("#recipe .title .pane-controls");
-        if (!controls || !this.webMCP.supported) return;
+        if (!controls || !this.webMCP.supported || controls.querySelector(".webmcp-access-label")) return;
         const label = document.createElement("div");
         label.className = "webmcp-access-label";
         const accessLabel = document.createElement("label");
@@ -284,26 +284,34 @@ class App {
         label.title = "Agents may send exposed data to a cloud service. Content access requires separate permission.";
         label.append(accessLabel, contentLabel, disclosure);
         controls.prepend(label);
+        let attempt = 0;
+        const reset = () => {
+            attempt++;
+            enabled.checked = false;
+            content.checked = false;
+            content.disabled = true;
+            this.webMCP.disable();
+        };
         enabled.addEventListener("change", async () => {
-            content.disabled = !enabled.checked;
             if (!enabled.checked) {
-                this.webMCP.disable();
+                reset();
                 return;
             }
+            const current = ++attempt;
+            content.disabled = false;
             try {
-                await this.webMCP.enable(content.checked);
+                await this.webMCP.enable();
             } catch (error) {
-                enabled.checked = false;
-                content.disabled = true;
-                this.webMCP.disable();
+                if (current !== attempt) return;
+                reset();
                 this.alert(Utils.escapeHtml(error.message));
             }
         });
-        content.addEventListener("change", () => {
-            this.webMCP.contentAccess = enabled.checked && content.checked;
-            if (!this.webMCP.contentAccess) this.webMCP.results.clear();
+        content.addEventListener("change", () => this.webMCP.setContentAccess(enabled.checked && content.checked));
+        window.addEventListener("pagehide", reset);
+        window.addEventListener("pageshow", event => {
+            if (event.persisted) reset();
         });
-        window.addEventListener("pagehide", () => this.webMCP.disable(), {once: true});
     }
 
 
@@ -637,6 +645,7 @@ class App {
      * @param {Object[]} recipeConfig - The recipe configuration
      */
     setRecipeConfig(recipeConfig) {
+        this.webMCP.workspaceChanged();
         document.getElementById("rec-list").innerHTML = null;
 
         for (let i = 0; i < recipeConfig.length; i++) {
@@ -831,12 +840,13 @@ class App {
      *
      * @listens Manager#statechange
      * @param {event} e
+     * @param {boolean} [advanceWorkspace] - Whether this is a new visible mutation
      */
-    stateChange(e) {
+    stateChange(e, advanceWorkspace=true) {
         // Bump the state-change counter synchronously so a manual bake invoked between
         // here and the debounced autoBake firing can record it via bakeStateId.
         this.stateChangeId++;
-        this.webMCP.revision++;
+        if (advanceWorkspace) this.webMCP.workspaceChanged();
 
         debounce(function() {
             this.progress = 0;

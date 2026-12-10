@@ -177,10 +177,12 @@ class Recipe  {
      *     - The index of the Operation to start executing from
      * @param {number} [forkState={}]
      *     - If this is a forked recipe, the state of the recipe up to this point
+     * @param {Function} [onStage] - Observer called after each completed operation
+     * @param {{gunzip: Function}} [isolated] - Bounded execution hooks for the experiment worker
      * @returns {number}
      *     - The final progress through the recipe
      */
-    async execute(dish, startFrom=0, forkState={}, onStage=null) {
+    async execute(dish, startFrom=0, forkState={}, onStage=null, isolated=null) {
         let op, input, output,
             numJumps = 0,
             numRegisters = forkState.numRegisters || 0;
@@ -230,13 +232,15 @@ class Recipe  {
                     numJumps = state.numJumps;
                     numRegisters = state.numRegisters;
                 } else {
-                    output = await op.run(input, op.ingValues);
+                    output = isolated && op.name === "Gunzip" ?
+                        await isolated.gunzip(input) : await op.run(input, op.ingValues);
                     dish.set(output, op.outputType);
                 }
-                if (onStage) await onStage(i, dish.clone());
+                if (onStage) await onStage(i, isolated ? dish : dish.clone());
                 this.lastRunOp = op;
             } catch (err) {
                 log.error(err);
+                if (isolated) throw err;
                 // Return expected errors as output
                 if (err instanceof OperationError || err?.type === "OperationError") {
                     // Cannot rely on `err instanceof OperationError` here as extending
