@@ -1,10 +1,42 @@
-# Agent-assisted recipe discovery (experimental)
+# Agent-assisted recipe discovery
 
-CyberChef can optionally expose operation search, operation descriptions, session metadata, isolated recipe evaluation, bounded result inspection, and recipe proposals through the browser's WebMCP API. Enable **Agent access** in the Recipe pane to register tools. **Share content** is a separate permission required for evaluation and inspection. Metadata-only session results redact recipe argument values; content-enabled results include the actual recipe and a bounded input preview. An agent may transmit any returned information to its provider; the integration itself does not send network requests.
+CyberChef can register six browser-native WebMCP tools for operation search, operation descriptions, session state, isolated evaluation, result inspection, and recipe proposals. Enable **Agent access** in the Recipe pane to register the tools. Enable **Share content** separately to disclose recipe arguments and a bounded input preview and to permit evaluation and inspection. With sharing off, session state reports input metadata and redacts recipe arguments. Agents may transmit information returned by the tools to their providers.
 
-Disabling access unregisters tools and aborts active evaluation jobs. Proposed recipes are shown for human review and only applied when the user accepts them against the unchanged workspace revision. The evaluator runs in a disposable worker and currently permits only From Hex, From Base64, XOR, Gunzip, Gzip, To Base64, and To Hex. It supports final-result, any executed stage, or a selected zero-based step for UTF-8 and hex cribs. Stage observations follow recipe execution order; flow-control operations, regex cribs, and Magic adaptation are not supported. Limits are 32 recipe steps, 16 MiB input, 32 MiB output, five seconds per evaluation, 256 bytes of preview, 4 KiB per inspection, and 64 retained results.
+## Workspace, consent, and review
 
-The fixture in `tests/fixtures/webmcp/` is synthetic. It was generated independently using Node's `zlib`: JSON is gzip-compressed, XORed with byte `0x42`, Base64-encoded, then hex-encoded. Its reverse recipe is:
+Use `cyberchef_get_session_state` to obtain the active input ID, recipe, and workspace revision. Pass that revision as `expectedRevision` when evaluating or proposing a recipe. Editor changes, input tab changes, active file replacement or removal, and recipe edits invalidate prior revisions. A snapshot waits for pending edits to reach the input worker within the call deadline.
+
+Revoking **Share content** cancels calls that started with content permission and discards retained output. Disabling **Agent access** unregisters the tools, cancels active calls, and clears proposals. Both controls reset on page exit and back/forward cache restoration.
+
+Evaluation never changes the active recipe. Submit a recipe with `cyberchef_propose_recipe` for human review. Supply its optional `resultId` to show the crib result and output size beside the rationale. The result must match the recipe and the current workspace and consent session. Proposals without a result ID appear as unevaluated. Acceptance and revert both check that the workspace is still current.
+
+## Evaluation limits
+
+The evaluator runs From Hex, From Base64, XOR, Gunzip, Gzip, To Base64, and To Hex in a disposable worker. Recipe steps use the native `op`, `args`, `disabled`, and `breakpoint` fields. An enabled breakpoint prevents isolated evaluation. Native proposals support breakpoints.
+
+A UTF-8 or hex crib can target the final output, any executed stage, or an individual zero-based recipe step. Its optional offset starts the search at a byte position. Stage evidence includes the byte length, entropy, UTF-8 validity, and leading bytes as a hex signature. Successful evaluations return an opaque result ID for bounded inspection.
+
+| Limit | Value |
+| --- | --- |
+| Recipe length | 32 steps |
+| Input | 16 MiB, checked before the input worker copies bytes |
+| Intermediate and final output | 32 MiB per stage |
+| Concurrent agent jobs | 2, including recipe validation |
+| Tool call deadline | 5 seconds, including validation and snapshot reads |
+| Output preview and inspection | 256 bytes and 4 KiB respectively |
+| Retained output | 64 results or 64 MiB, with oldest results evicted first |
+
+Isolated Gunzip uses `DecompressionStream` and cancels the stream on overflow. It returns `unavailable` when that API is missing. Native Gunzip uses CyberChef's ordinary implementation. Byte limits apply to the data passed between stages and retained for inspection. JavaScript allocations inside an operation can exceed those byte counts, so the limits do not impose a hard JavaScript heap cap.
+
+The tools report failures using `status` values including `invalid-request`, `invalid-recipe`, `stale-revision`, `permission-denied`, `canceled`, `timeout`, `execution-error`, `resource-limit`, and `unavailable`.
+
+## Test with Chrome
+
+1. Serve the production build on localhost. Enable the WebMCP testing flag in Chrome or launch Chrome for Testing with `--enable-features=WebMCP,WebMCPTesting`.
+2. Open CyberChef and enable **Agent access**. Chrome DevTools lists the registered tools and schemas under **Application → WebMCP**.
+3. Load `tests/fixtures/webmcp/encoded.txt` and enable **Share content**. The file contains synthetic JSON encoded through gzip, XOR with byte `0x42`, Base64, and hex.
+4. Evaluate the first three steps below and look for a `1f8b08` intermediate signature. Evaluate all four with a UTF-8 crib of `invoice_id`. The final match starts at byte 2.
+5. Pass the resulting ID when proposing the full recipe. Accept it in the Recipe pane, export it with **Save**, and reopen it with **Load**. A native bake should match `tests/fixtures/webmcp/expected.json` exactly.
 
 ```json
 [
@@ -15,49 +47,11 @@ The fixture in `tests/fixtures/webmcp/` is synthetic. It was generated independe
 ]
 ```
 
-Tool availability depends on a browser implementing the current WebMCP draft. Unsupported browsers retain normal CyberChef behavior without registering tools.
+The native Nightwatch smoke in `tests/fixtures/webmcp/native-smoke.cjs` runs this sequence and verifies browser-initiated cancellation through `document.modelContext.executeTool()`. Run it with the same local server and use a Nightwatch configuration for a WebMCP-enabled Chrome and matching ChromeDriver. The regular suite uses a mock model context for deterministic lifecycle tests. [Chrome WebMCP imperative API](https://developer.chrome.com/docs/ai/webmcp/imperative-api) and [WebMCP DevTools](https://developer.chrome.com/docs/devtools/application/webmcp).
 
-## Verification coverage
+### Verification on 2026-12-10
 
-The Node suite checks byte offsets, malformed hex cribs, native ingredient
-validation, and the decoded fixture. The browser mock checks registration,
-metadata redaction, proposal acceptance and revert, stale proposals, and
-removal of registered tools when access is disabled.
-
-Coverage gaps include cancellation during evaluation, worker timeouts,
-boundary-sized inputs and outputs, large binary round trips, malformed recipe
-payloads at the tool boundary, result inspection after content revocation,
-duplicate or failed registration, unsupported-browser controls, and content
-revocation while an evaluation is in flight.
-
-The output limit is checked after execution. Decompression and intermediate
-stages can allocate more memory before the check runs. Batch evaluation and
-experiment history are deferred.
-
-## Develop and test in Chrome
-
-1. Enable `chrome://flags/#enable-webmcp-testing` in a local Chrome profile and restart Chrome.
-2. Serve CyberChef on localhost or HTTPS. Open CyberChef and enable **Agent access**.
-3. In Chrome DevTools, open **Application → WebMCP** to inspect tools, schemas, calls, and responses.
-4. Load the synthetic fixture before enabling **Share content** for an agent test.
-
-Chrome offers an origin trial for hosted evaluation. Local development can use
-the testing flag. See [Chrome's WebMCP setup guide](https://developer.chrome.com/docs/ai/webmcp)
-and [DevTools WebMCP documentation](https://developer.chrome.com/docs/devtools/application/webmcp).
-
-For repeatable integration tests, use `document.modelContext.getTools()` and
-`executeTool()` in a browser harness. To test whether a model chooses and
-sequences tools from a natural-language request, use Chrome's optional Model
-Context Tool Inspector or Example Agentic Chrome Extension with the synthetic
-fixture. Those extensions are development clients. CyberChef exposes tools
-through the browser API with no extension dependency. See
-[Chrome's agent-testing guidance](https://developer.chrome.com/docs/ai/webmcp#imitate-an-agent-to-test-your-tools).
-
-A Nightwatch smoke test used headless Chrome for Testing 152.0.7977.82 with
-`--enable-features=WebMCP,WebMCPTesting` against a localhost build with
-minification and compression disabled. The test called the native browser API
-directly, without a model or extension. It discovered six tools after opt-in,
-confirmed inspection was denied before content sharing, and matched
-`invoice_id` at byte offset 2 on the final output. Evaluation left the active
-recipe empty. After human acceptance, a normal Bake returned the exact fixture
-JSON. Disabling access removed all six tools.
+- The native smoke passed on Chrome for Testing and ChromeDriver `160.0.8195.19` against a local production build. Browser flags were `--headless=new --no-sandbox --use-mock-keychain --password-store=basic --disable-gpu --enable-features=WebMCP,WebMCPTesting`. The smoke verified native cancellation, a failed crib trial, an intermediate gzip signature, a match for `invoice_id` at byte 2, evidence-linked review, a 57-byte exact match after native export and reopen, and output revocation.
+- The immediate-edit regression failed against the pre-fix build at the assertion that the workspace revision changes synchronously.
+- `npm test` passed all 293 Node API tests and 2,327 operation tests. Targeted ESLint and TypeScript `checkJs` passed for the contract modules. `npm run build` built and packaged the minified production bundle used by the browser tests.
+- The full Nightwatch suite passed 2,239 assertions against that production bundle on Chrome for Testing `152.0.7977.82` with ChromeDriver `152.0.7977.75`. Browser flags were `--headless=new --no-sandbox --use-mock-keychain --password-store=basic --disable-gpu`.
