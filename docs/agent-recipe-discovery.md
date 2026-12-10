@@ -52,3 +52,12 @@ Context Tool Inspector or Example Agentic Chrome Extension with the synthetic
 fixture. Those extensions are development clients. CyberChef exposes tools
 through the browser API with no extension dependency. See
 [Chrome's agent-testing guidance](https://developer.chrome.com/docs/ai/webmcp#imitate-an-agent-to-test-your-tools).
+
+A Nightwatch smoke test used headless Chrome for Testing 152.0.7977.82 with
+`--enable-features=WebMCP,WebMCPTesting` against a localhost build with
+minification and compression disabled. The test called the native browser API
+directly, without a model or extension. It discovered six tools after opt-in,
+confirmed inspection was denied before content sharing, and matched
+`invoice_id` at byte offset 2 on the final output. Evaluation left the active
+recipe empty. After human acceptance, a normal Bake returned the exact fixture
+JSON. Disabling access removed all six tools.
