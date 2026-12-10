@@ -32,6 +32,8 @@ The tools report failures using `status` values including `invalid-request`, `in
 
 ## Test with Chrome
 
+Direct `file://` URLs are unsupported by CyberChef. In Chrome for Testing `160.0.8195.19`, the local file could register WebMCP tools and run the first three fixture steps, but the worker could not load `modules/Compression.js` from disk. The full recipe worked when the same build was served over loopback. [CyberChef upstream issue #2871](https://github.com/gchq/CyberChef/issues/2871)
+
 1. Serve the production build on localhost. Enable the WebMCP testing flag in Chrome or launch Chrome for Testing with `--enable-features=WebMCP,WebMCPTesting`.
 2. Open CyberChef and choose **Metadata only** under **Options → Browser agent access**. Chrome DevTools lists the registered tools and schemas under **Application → WebMCP**.
 3. Load `tests/fixtures/webmcp/encoded.txt` and choose **Share content** under **Options → Browser agent access**. The file contains synthetic JSON encoded through gzip, XOR with byte `0x42`, Base64, and hex.
