@@ -18,8 +18,8 @@ module.exports = {
     "Loading screen": browser => {
         // Check that the loading screen appears and then disappears within a reasonable time
         browser
-            .waitForElementVisible("#preloader", 300)
-            .waitForElementNotPresent("#preloader", 10000);
+            .waitForElementVisible("#loader-wrapper", 300)
+            .waitForElementNotPresent("#loader-wrapper", 10000);
     },
 
     "App loaded": browser => {

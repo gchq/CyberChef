@@ -54,6 +54,9 @@ self.addEventListener("message", function(e) {
         case "bake":
             bake(r.data);
             break;
+        case "validateRecipe":
+            validateRecipe(r.data);
+            break;
         case "silentBake":
             silentBake(r.data);
             break;
@@ -100,10 +103,18 @@ async function bake(data) {
     self.loadRequiredModules(data.recipeConfig);
     try {
         self.inputNum = data.inputNum === undefined ? -1 : data.inputNum;
+        const options = Object.assign({}, data.options);
+        if (data.observeStages) {
+            options.onStage = (step, dish) => {
+                const value = dish.value;
+                const transferable = value instanceof ArrayBuffer ? [value] : undefined;
+                self.postMessage({action: "stageObservation", data: {step, value}}, transferable);
+            };
+        }
         const response = await self.chef.bake(
             data.input,          // The user's input
             data.recipeConfig,   // The configuration of the recipe
-            data.options         // Options set by the user
+            options              // Options set by the user
         );
 
         const transferable = (response.dish.value instanceof ArrayBuffer) ?
@@ -130,6 +141,22 @@ async function bake(data) {
         });
     }
     self.inputNum = -1;
+}
+
+
+/**
+ * Validate a recipe without baking it.
+ *
+ * @param {Object} data
+ */
+async function validateRecipe(data) {
+    try {
+        self.loadRequiredModules(data.recipeConfig);
+        await self.chef.validateRecipe(data.recipeConfig);
+        self.postMessage({action: "recipeValidated", data: {id: data.id, valid: true}});
+    } catch (err) {
+        self.postMessage({action: "recipeValidated", data: {id: data.id, valid: false, error: err.message || "Invalid recipe"}});
+    }
 }
 
 

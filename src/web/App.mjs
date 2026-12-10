@@ -12,6 +12,7 @@ import HTMLOperation from "./HTMLOperation.mjs";
 import Split from "split.js";
 import moment from "moment-timezone";
 import cptable from "codepage";
+import WebMCP from "./WebMCP.mjs";
 
 
 /**
@@ -36,6 +37,7 @@ class App {
         this.options       = Object.assign({}, defaultOptions);
 
         this.manager       = new Manager(this);
+        this.webMCP        = new WebMCP(this);
 
         this.baking        = false;
         this.autoBake_     = false;
@@ -71,6 +73,7 @@ class App {
         this.manager.options.applyPreferredColorScheme();
         this.populateOperationsList();
         this.manager.setup();
+        this.setupWebMCPControls();
         this.manager.output.saveBombe();
         this.adjustComponentSizes();
         this.setCompileMessage();
@@ -256,6 +259,51 @@ class App {
                 silent: true
             }
         });
+    }
+
+
+    /** Adds explicit, opt-in controls for browser agent access. */
+    setupWebMCPControls() {
+        const controls = document.querySelector("#recipe .title .pane-controls");
+        if (!controls || !this.webMCP.supported) return;
+        const label = document.createElement("div");
+        label.className = "webmcp-access-label";
+        const accessLabel = document.createElement("label");
+        const enabled = document.createElement("input");
+        enabled.type = "checkbox";
+        enabled.setAttribute("aria-label", "Enable browser agent access");
+        accessLabel.append(enabled, document.createTextNode(" Agent access"));
+        const contentLabel = document.createElement("label");
+        const content = document.createElement("input");
+        content.type = "checkbox";
+        content.setAttribute("aria-label", "Allow agents to read input content");
+        content.disabled = true;
+        contentLabel.append(content, document.createTextNode(" Share content"));
+        const disclosure = document.createElement("span");
+        disclosure.textContent = "Cloud agents may transmit shared data.";
+        label.title = "Agents may send exposed data to a cloud service. Content access requires separate permission.";
+        label.append(accessLabel, contentLabel, disclosure);
+        controls.prepend(label);
+        enabled.addEventListener("change", async () => {
+            content.disabled = !enabled.checked;
+            if (!enabled.checked) {
+                this.webMCP.disable();
+                return;
+            }
+            try {
+                await this.webMCP.enable(content.checked);
+            } catch (error) {
+                enabled.checked = false;
+                content.disabled = true;
+                this.webMCP.disable();
+                this.alert(Utils.escapeHtml(error.message));
+            }
+        });
+        content.addEventListener("change", () => {
+            this.webMCP.contentAccess = enabled.checked && content.checked;
+            if (!this.webMCP.contentAccess) this.webMCP.results.clear();
+        });
+        window.addEventListener("pagehide", () => this.webMCP.disable(), {once: true});
     }
 
 
@@ -788,6 +836,7 @@ class App {
         // Bump the state-change counter synchronously so a manual bake invoked between
         // here and the debounced autoBake firing can record it via bakeStateId.
         this.stateChangeId++;
+        this.webMCP.revision++;
 
         debounce(function() {
             this.progress = 0;

@@ -180,7 +180,7 @@ class Recipe  {
      * @returns {number}
      *     - The final progress through the recipe
      */
-    async execute(dish, startFrom=0, forkState={}) {
+    async execute(dish, startFrom=0, forkState={}, onStage=null) {
         let op, input, output,
             numJumps = 0,
             numRegisters = forkState.numRegisters || 0;
@@ -233,6 +233,7 @@ class Recipe  {
                     output = await op.run(input, op.ingValues);
                     dish.set(output, op.outputType);
                 }
+                if (onStage) await onStage(i, dish.clone());
                 this.lastRunOp = op;
             } catch (err) {
                 log.error(err);
