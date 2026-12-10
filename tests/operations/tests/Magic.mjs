@@ -196,5 +196,29 @@ TestRegister.addTests([
                 args: [0, false, false]
             }
         ]
+    },
+    {
+        name: "Magic: hex digits followed by a non-hex line finishes",
+        input: "0".repeat(40) + "\nx",
+        expectedMatch: /Valid UTF8/,
+        recipeConfig: [
+            {
+                op: "Magic",
+                args: [3, false, false]
+            }
+        ]
+    },
+    {
+        name: "Magic: hexdump followed by a line of text finishes",
+        input: "00000000  48 65 6c 6c 6f 20 43 79 62 65 72 43 68 65 66 21  |Hello CyberChef!|\n" +
+            "00000010  20 54 68 69 73 20 69 73 20 61 20 74 65 73 74 2e  | This is a test.|\n" +
+            "That was the dump.",
+        expectedMatch: /Valid UTF8/,
+        recipeConfig: [
+            {
+                op: "Magic",
+                args: [3, false, false]
+            }
+        ]
     }
 ]);
