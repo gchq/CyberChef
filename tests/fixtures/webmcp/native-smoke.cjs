@@ -15,7 +15,7 @@ module.exports = {
             (async () => {
                 const context = document.modelContext;
                 const app = window.app;
-                const [enabled, share] = document.querySelectorAll(".webmcp-access-label input");
+                const setAccess = mode => document.getElementById("webmcp-" + mode).click();
                 const expect = (condition, message) => {
                     if (!condition) throw new Error(message);
                 };
@@ -28,14 +28,14 @@ module.exports = {
                     throw new Error("Timed out waiting for " + description);
                 };
                 expect((await context.getTools()).length === 0, "Tools exposed before opt-in");
-                enabled.click();
+                setAccess("metadata");
                 await until(async () => (await context.getTools()).length === 6, "tool registration");
                 const tools = await context.getTools();
                 const invoke = (name, args, options) =>
                     context.executeTool(tools.find(tool => tool.name === "cyberchef_" + name), args, options);
                 const call = async (name, args={}) => JSON.parse(await invoke(name, args));
                 expect((await call("inspect_result", {resultId: "missing", offset: 0, length: 1})).status === "permission-denied", "Unshared inspection accepted");
-                share.click();
+                setAccess("content");
 
                 const waiter = app.manager.input;
                 const view = waiter.inputEditorView;
@@ -101,11 +101,11 @@ module.exports = {
                 app.manager.controls.loadButtonClick();
                 document.getElementById("bake").click();
                 await until(() => output() === expectedOutput, "exact native bake output");
-                share.click();
+                setAccess("metadata");
                 expect((await call("inspect_result", {resultId: result.resultId, offset: 0, length: 1})).status === "permission-denied", "Revocation exposed output");
-                share.click();
+                setAccess("content");
                 expect((await call("inspect_result", {resultId: result.resultId, offset: 0, length: 1})).status === "invalid-request", "Renewed consent restored old output");
-                enabled.click();
+                setAccess("off");
                 await until(async () => (await context.getTools()).length === 0, "tool removal");
                 return {userAgent: navigator.userAgent, canceled, byteLength: result.byteLength, cribOffset: result.crib.offset};
             })().then(done, error => done({error: String(error)}));

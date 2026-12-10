@@ -1,12 +1,12 @@
 # Agent-assisted recipe discovery
 
-CyberChef can register six browser-native WebMCP tools for operation search, operation descriptions, session state, isolated evaluation, result inspection, and recipe proposals. Enable **Agent access** in the Recipe pane to register the tools. Enable **Share content** separately to disclose recipe arguments and a bounded input preview and to permit evaluation and inspection. With sharing off, session state reports input metadata and redacts recipe arguments. Agents may transmit information returned by the tools to their providers.
+CyberChef can register six browser-native WebMCP tools for operation search, operation descriptions, session state, isolated evaluation, result inspection, and recipe proposals. In **Options → Browser agent access**, choose **Off**, **Metadata only**, or **Share content**. Metadata-only access registers the tools and redacts input contents and recipe arguments. Share content also allows bounded previews, evaluation, and result inspection. Agents may transmit information returned by the tools to their providers.
 
 ## Workspace, consent, and review
 
 Use `cyberchef_get_session_state` to obtain the active input ID, recipe, and workspace revision. Pass that revision as `expectedRevision` when evaluating or proposing a recipe. Editor changes, input tab changes, active file replacement or removal, and recipe edits invalidate prior revisions. A snapshot waits for pending edits to reach the input worker within the call deadline.
 
-Revoking **Share content** cancels calls that started with content permission and discards retained output. Disabling **Agent access** unregisters the tools, cancels active calls, and clears proposals. Both controls reset on page exit and back/forward cache restoration.
+Switching from **Share content** to **Metadata only** cancels calls that started with content permission and discards retained output. Choosing **Off** unregisters the tools, cancels active calls, and clears proposals. The setting resets to **Off** on page exit and back/forward cache restoration.
 
 Evaluation never changes the active recipe. Submit a recipe with `cyberchef_propose_recipe` for human review. Supply its optional `resultId` to show the crib result and output size beside the rationale. The result must match the recipe and the current workspace and consent session. Proposals without a result ID appear as unevaluated. Acceptance and revert both check that the workspace is still current.
 
@@ -33,8 +33,8 @@ The tools report failures using `status` values including `invalid-request`, `in
 ## Test with Chrome
 
 1. Serve the production build on localhost. Enable the WebMCP testing flag in Chrome or launch Chrome for Testing with `--enable-features=WebMCP,WebMCPTesting`.
-2. Open CyberChef and enable **Agent access**. Chrome DevTools lists the registered tools and schemas under **Application → WebMCP**.
-3. Load `tests/fixtures/webmcp/encoded.txt` and enable **Share content**. The file contains synthetic JSON encoded through gzip, XOR with byte `0x42`, Base64, and hex.
+2. Open CyberChef and choose **Metadata only** under **Options → Browser agent access**. Chrome DevTools lists the registered tools and schemas under **Application → WebMCP**.
+3. Load `tests/fixtures/webmcp/encoded.txt` and choose **Share content** under **Options → Browser agent access**. The file contains synthetic JSON encoded through gzip, XOR with byte `0x42`, Base64, and hex.
 4. Evaluate the first three steps below and look for a `1f8b08` intermediate signature. Evaluate all four with a UTF-8 crib of `invoice_id`. The final match starts at byte 2.
 5. Pass the resulting ID when proposing the full recipe. Accept it in the Recipe pane, export it with **Save**, and reopen it with **Load**. A native bake should match `tests/fixtures/webmcp/expected.json` exactly.
 

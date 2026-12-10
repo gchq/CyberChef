@@ -21,7 +21,7 @@ module.exports = {
             };
             Object.defineProperty(document, "modelContext", {configurable: true, value: modelContext});
             window.app.setupWebMCPControls();
-            document.querySelector(".webmcp-access-label input").click();
+            document.getElementById("webmcp-metadata").click();
             setTimeout(async () => {
                 try {
                     const search = await tools.get("cyberchef_search_operations").execute({query: "From Hex", limit: 5}, {signal: new AbortController().signal});
@@ -41,7 +41,7 @@ module.exports = {
                     document.getElementById("webmcp-revert").click();
                     const reverted = window.app.getRecipeConfig().length === 0;
                     const registeredCount = tools.size;
-                    document.querySelectorAll(".webmcp-access-label input")[1].click();
+                    document.getElementById("webmcp-content").click();
                     const contentState = await tools.get("cyberchef_get_session_state").execute({}, {signal: new AbortController().signal});
                     const contentShared = Array.isArray(contentState.input.preview) && contentState.input.preview.length <= 256;
                     const nextState = await tools.get("cyberchef_get_session_state").execute({}, {signal: new AbortController().signal});
@@ -59,7 +59,7 @@ module.exports = {
                     const staleDisabled = document.querySelector("#webmcp-proposal button:last-child").disabled;
                     document.querySelector("#webmcp-proposal button:first-of-type").click();
                     const staleRejected = window.app.getRecipeConfig().length === 0;
-                    document.querySelector(".webmcp-access-label input").click();
+                    document.getElementById("webmcp-off").click();
                     done({count: registeredCount, found: search.some(operation => operation.id === "From Hex"), redacted, proposed: proposal.status === "awaiting-human-review", rationaleIsText, accepted, acceptanceBaked, reverted, contentShared, immediateRevision, committedEdit, staleDisabled, staleRejected, revoked: tools.size === 0});
                 } catch (error) {
                     done({error: error.message});
@@ -170,24 +170,34 @@ module.exports = {
                 input.changeTab(state.inputId);
                 expect(document.getElementById("webmcp-revert").disabled, "tab switch did not invalidate revert");
 
-                const [enabled, content] = document.querySelectorAll(".webmcp-access-label input");
-                enabled.checked = content.checked = true;
+                const settings = document.getElementById("webmcp-access");
+                const off = document.getElementById("webmcp-off");
+                const content = document.getElementById("webmcp-content");
+                expect(settings.closest("#options-modal") && !document.querySelector("#recipe [name=webmcp-access]"),
+                    "access controls should live in Options");
+                content.checked = true;
                 window.dispatchEvent(new PageTransitionEvent("pagehide", {persisted: true}));
-                expect(!enabled.checked && !content.checked && content.disabled && tools.size === 0, "pagehide preserved permissions");
-                enabled.checked = content.checked = true;
+                expect(off.checked && !content.checked && tools.size === 0, "pagehide preserved permissions");
+                content.checked = true;
                 window.dispatchEvent(new PageTransitionEvent("pageshow", {persisted: true}));
-                expect(!enabled.checked && !content.checked && content.disabled && tools.size === 0, "restoration preserved permissions");
+                expect(off.checked && !content.checked && tools.size === 0, "restoration preserved permissions");
             })().then(() => done(null), error => done(String(error)));
         }, [], result => browser.assert.strictEqual(result.value, null));
+    },
+
+    "Browser agent access is an exclusive setting in Options": browser => {
+        browser.resizeWindow(1440, 900).click("#options").waitForElementVisible("#webmcp-access");
+        browser.expect.element("#webmcp-off").to.be.selected;
+        browser.assert.not.elementPresent("#recipe [name=webmcp-access]");
     },
 
     "WebMCP controls are absent without browser support": browser => {
         browser.execute(() => {
             Object.defineProperty(document, "modelContext", {configurable: true, value: undefined});
-            document.querySelector(".webmcp-access-label")?.remove();
+            document.getElementById("webmcp-access").hidden = true;
             window.app.setupWebMCPControls();
-        });
-        browser.assert.not.elementPresent(".webmcp-access-label");
+            return document.getElementById("webmcp-access").hidden;
+        }, [], result => browser.assert.strictEqual(result.value, true));
     },
 
     after: browser => browser.end()

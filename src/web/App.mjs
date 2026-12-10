@@ -264,50 +264,37 @@ class App {
 
     /** Adds explicit, opt-in controls for browser agent access. */
     setupWebMCPControls() {
-        const controls = document.querySelector("#recipe .title .pane-controls");
-        if (!controls || !this.webMCP.supported || controls.querySelector(".webmcp-access-label")) return;
-        const label = document.createElement("div");
-        label.className = "webmcp-access-label";
-        const accessLabel = document.createElement("label");
-        const enabled = document.createElement("input");
-        enabled.type = "checkbox";
-        enabled.setAttribute("aria-label", "Enable browser agent access");
-        accessLabel.append(enabled, document.createTextNode(" Agent access"));
-        const contentLabel = document.createElement("label");
-        const content = document.createElement("input");
-        content.type = "checkbox";
-        content.setAttribute("aria-label", "Allow agents to read input content");
-        content.disabled = true;
-        contentLabel.append(content, document.createTextNode(" Share content"));
-        const disclosure = document.createElement("span");
-        disclosure.textContent = "Cloud agents may transmit shared data.";
-        label.title = "Agents may send exposed data to a cloud service. Content access requires separate permission.";
-        label.append(accessLabel, contentLabel, disclosure);
-        controls.prepend(label);
+        const settings = document.getElementById("webmcp-access");
+        if (!settings?.hidden || !this.webMCP.supported) return;
+        const off = settings.querySelector("#webmcp-off");
+        off.checked = true;
+        settings.hidden = false;
         let attempt = 0;
         const reset = () => {
             attempt++;
-            enabled.checked = false;
-            content.checked = false;
-            content.disabled = true;
+            off.checked = true;
             this.webMCP.disable();
         };
-        enabled.addEventListener("change", async () => {
-            if (!enabled.checked) {
+        settings.addEventListener("change", async event => {
+            const mode = event.target.value;
+            if (mode === "off") {
                 reset();
                 return;
             }
+            const shareContent = mode === "content";
+            if (this.webMCP.controller) {
+                this.webMCP.setContentAccess(shareContent);
+                return;
+            }
             const current = ++attempt;
-            content.disabled = false;
             try {
-                await this.webMCP.enable();
+                await this.webMCP.enable(shareContent);
             } catch (error) {
                 if (current !== attempt) return;
                 reset();
                 this.alert(Utils.escapeHtml(error.message));
             }
         });
-        content.addEventListener("change", () => this.webMCP.setContentAccess(enabled.checked && content.checked));
         window.addEventListener("pagehide", reset);
         window.addEventListener("pageshow", event => {
             if (event.persisted) reset();
