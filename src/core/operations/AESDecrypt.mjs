@@ -8,6 +8,8 @@ import Operation from "../Operation.mjs";
 import Utils from "../Utils.mjs";
 import forge from "node-forge";
 import OperationError from "../errors/OperationError.mjs";
+import { toHexFast } from "../lib/Hex.mjs";
+import { aesCtr } from "../lib/CTR.mjs";
 
 /**
  * AES Decrypt operation
@@ -173,6 +175,14 @@ The following algorithms will be used based on the size of the key:
             }
         } else {
             iv = Utils.convertToByteString(args[1].string, args[1].option);
+        }
+
+        if (mode === "CTR") {
+            // CTR mode decryption is identical to encryption. forge's CTR mode
+            // only increments the least significant 32 bits of the counter, so
+            // a corrected implementation is used instead.
+            const ctrOutput = aesCtr(key, iv, input);
+            return outputType === "Hex" ? toHexFast(Utils.strToByteArray(ctrOutput)) : ctrOutput;
         }
 
         const decipher = forge.cipher.createDecipher("AES-" + mode, key);

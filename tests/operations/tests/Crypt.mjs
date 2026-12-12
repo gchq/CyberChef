@@ -2215,5 +2215,81 @@ Triple DES uses a key length of 24 bytes (192 bits).`,
                 ]
             }
         ],
+    },
+    {
+        // Expected output verified against OpenSSL:
+        // openssl enc -aes-128-ctr -K 000102030405060708090a0b0c0d0e0f -iv ffffffffffffffffffffffffffffffff
+        name: "AES Encrypt: AES-128-CTR counter rollover at 128 bits",
+        input: "8899aabbccddeeff0011223344556677fe",
+        expectedOutput: "b4ddb58902da6cdc64c680aa4a05dd6438",
+        recipeConfig: [
+            {
+                "op": "AES Encrypt",
+                "args": [
+                    {"option": "Hex", "string": "000102030405060708090a0b0c0d0e0f"},
+                    {"option": "Hex", "string": "ffffffffffffffffffffffffffffffff"},
+                    "CTR", "Hex", "Hex",
+                    {"option": "Hex", "string": ""},
+                    "Off"
+                ]
+            }
+        ],
+    },
+    {
+        // Expected output verified against OpenSSL:
+        // openssl enc -aes-128-ctr -K 000102030405060708090a0b0c0d0e0f -iv 000000000000000000000000ffffffff
+        name: "AES Encrypt: AES-128-CTR counter carry out of low 32 bits",
+        input: "8899aabbccddeeff001122334455667700000000000000000000000000000011",
+        expectedOutput: "df0db5488d856f5fb2b6b34981af55cf426c768faa410b72ab103951259ba15b",
+        recipeConfig: [
+            {
+                "op": "AES Encrypt",
+                "args": [
+                    {"option": "Hex", "string": "000102030405060708090a0b0c0d0e0f"},
+                    {"option": "Hex", "string": "000000000000000000000000ffffffff"},
+                    "CTR", "Hex", "Hex",
+                    {"option": "Hex", "string": ""},
+                    "Off"
+                ]
+            }
+        ],
+    },
+    {
+        name: "AES Decrypt: AES-128-CTR counter rollover at 128 bits",
+        input: "b4ddb58902da6cdc64c680aa4a05dd6438",
+        expectedOutput: "8899aabbccddeeff0011223344556677fe",
+        recipeConfig: [
+            {
+                "op": "AES Decrypt",
+                "args": [
+                    {"option": "Hex", "string": "000102030405060708090a0b0c0d0e0f"},
+                    {"option": "Hex", "string": "ffffffffffffffffffffffffffffffff"},
+                    16,
+                    "CTR", "Hex", "Hex",
+                    {"option": "Hex", "string": ""},
+                    {"option": "Hex", "string": ""},
+                    "Off"
+                ]
+            }
+        ],
+    },
+    {
+        name: "AES Decrypt: AES-128-CTR round-trips multi-block input across the counter boundary",
+        input: "df0db5488d856f5fb2b6b34981af55cf426c768faa410b72ab103951259ba15b",
+        expectedOutput: "8899aabbccddeeff001122334455667700000000000000000000000000000011",
+        recipeConfig: [
+            {
+                "op": "AES Decrypt",
+                "args": [
+                    {"option": "Hex", "string": "000102030405060708090a0b0c0d0e0f"},
+                    {"option": "Hex", "string": "000000000000000000000000ffffffff"},
+                    16,
+                    "CTR", "Hex", "Hex",
+                    {"option": "Hex", "string": ""},
+                    {"option": "Hex", "string": ""},
+                    "Off"
+                ]
+            }
+        ],
     }
 ]);
