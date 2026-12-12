@@ -26,7 +26,6 @@ export default class WebMCP {
         this.controller = null;
         this.consent = null;
         this.proposals = new Map();
-        this.lastAcceptedRecipe = null;
         this.results = new RetainedResults();
         this.jobs = new ExperimentJobs(() => new ChefWorker(), () => document.location.href.split(/[#?]/)[0].replace(/\/[^/]*$/, ""));
         this.workspace = new WorkspaceSnapshot(
@@ -240,8 +239,6 @@ export default class WebMCP {
     workspaceChanged() {
         this.workspace.revision++;
         this.updateProposalStatus?.();
-        const revert = document.getElementById("webmcp-revert");
-        if (revert) revert.disabled = true;
     }
 
     /**
@@ -366,11 +363,8 @@ export default class WebMCP {
                 updateStatus();
                 return;
             }
-            const previousRecipe = this.app.getRecipeConfig();
             this.app.setRecipeConfig(proposal.recipe);
             window.dispatchEvent(this.app.manager.statechange);
-            this.lastAcceptedRecipe = {recipe: previousRecipe, revision: this.revision, inputId: proposal.inputId};
-            this.showRevertButton();
             this.closeProposal(id);
         });
         panel.append(reject, accept);
@@ -389,31 +383,6 @@ export default class WebMCP {
         panel?.remove();
         const next = this.proposals.keys().next().value;
         if (next) this.showProposal(next);
-    }
-
-    /** Adds a one-step native recipe restore control after acceptance. */
-    showRevertButton() {
-        const controls = document.getElementById("webmcp-access");
-        if (!controls) return;
-        document.getElementById("webmcp-revert")?.remove();
-        const button = document.createElement("button");
-        button.id = "webmcp-revert";
-        button.type = "button";
-        button.className = "btn btn-secondary mt-2 text-wrap";
-        button.textContent = "Restore previous recipe";
-        button.addEventListener("click", () => {
-            if (!this.lastAcceptedRecipe) return;
-            if (!this.workspace.matches(this.lastAcceptedRecipe.revision, this.lastAcceptedRecipe.inputId)) {
-                this.app.alert("The workspace changed since acceptance. Reverting could overwrite manual edits.");
-                button.disabled = true;
-                return;
-            }
-            this.app.setRecipeConfig(this.lastAcceptedRecipe.recipe);
-            this.lastAcceptedRecipe = null;
-            window.dispatchEvent(this.app.manager.statechange);
-            button.remove();
-        });
-        controls.appendChild(button);
     }
 
     /** Revoke tools and cancel active experiments. */

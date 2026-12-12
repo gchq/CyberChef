@@ -8,7 +8,7 @@ Use `cyberchef_get_session_state` to obtain the active input ID, recipe, and wor
 
 Switching from **Share content** to **Metadata only** cancels calls that started with content permission and discards retained output. Choosing **Off** unregisters the tools, cancels active calls, and clears proposals. The setting resets to **Off** on page exit and back/forward cache restoration.
 
-Evaluation never changes the active recipe. Submit a recipe with `cyberchef_propose_recipe` for human review. Supply its optional `resultId` to show the crib result and output size beside the rationale. The result must match the recipe and the current workspace and consent session. Proposals without a result ID appear as unevaluated. After accepting a proposal, **Options → Browser agent access → Restore previous recipe** restores the recipe you had before. Acceptance and restore both check that the workspace is still current.
+Evaluation never changes the active recipe. Submit a recipe with `cyberchef_propose_recipe` for human review. Supply its optional `resultId` to show the crib result and output size beside the rationale. The result must match the recipe and the current workspace and consent session. Proposals without a result ID appear as unevaluated. Acceptance is available while the proposal still matches the current workspace.
 
 ## Evaluation limits
 

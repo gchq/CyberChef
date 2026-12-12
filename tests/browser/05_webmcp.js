@@ -38,8 +38,6 @@ module.exports = {
                     [...document.querySelectorAll("#webmcp-proposal button")].find(button => button.textContent === "Accept recipe").click();
                     const accepted = window.app.getRecipeConfig()[0]?.op === "To Hex";
                     const acceptanceBaked = window.app.webMCP.revision > revisionBeforeAccept;
-                    document.getElementById("webmcp-revert").click();
-                    const reverted = window.app.getRecipeConfig().length === 0;
                     const registeredCount = tools.size;
                     document.getElementById("webmcp-content").click();
                     const contentState = await tools.get("cyberchef_get_session_state").execute({}, {signal: new AbortController().signal});
@@ -58,9 +56,9 @@ module.exports = {
                     const committedEdit = String.fromCharCode(...editedState.input.preview) === "manual edit";
                     const staleDisabled = document.querySelector("#webmcp-proposal button:last-child").disabled;
                     document.querySelector("#webmcp-proposal button:first-of-type").click();
-                    const staleRejected = window.app.getRecipeConfig().length === 0;
+                    const staleRejected = window.app.getRecipeConfig()[0]?.op === "To Hex";
                     document.getElementById("webmcp-off").click();
-                    done({count: registeredCount, found: search.some(operation => operation.id === "From Hex"), redacted, proposed: proposal.status === "awaiting-human-review", rationaleIsText, accepted, acceptanceBaked, reverted, contentShared, immediateRevision, committedEdit, staleDisabled, staleRejected, revoked: tools.size === 0});
+                    done({count: registeredCount, found: search.some(operation => operation.id === "From Hex"), redacted, proposed: proposal.status === "awaiting-human-review", rationaleIsText, accepted, acceptanceBaked, contentShared, immediateRevision, committedEdit, staleDisabled, staleRejected, revoked: tools.size === 0});
                 } catch (error) {
                     done({error: error.message});
                 }
@@ -75,7 +73,6 @@ module.exports = {
             browser.assert.strictEqual(result.rationaleIsText, true);
             browser.assert.strictEqual(result.accepted, true);
             browser.assert.strictEqual(result.acceptanceBaked, true);
-            browser.assert.strictEqual(result.reverted, true);
             browser.assert.strictEqual(result.contentShared, true);
             browser.assert.strictEqual(result.immediateRevision, true);
             browser.assert.strictEqual(result.committedEdit, true);
@@ -168,7 +165,6 @@ module.exports = {
                 document.querySelector("#webmcp-proposal button:last-child").click();
                 expect(app.getRecipeConfig()[0].breakpoint, "native breakpoint not restored");
                 input.changeTab(state.inputId);
-                expect(document.getElementById("webmcp-revert").disabled, "tab switch did not invalidate revert");
 
                 const settings = document.getElementById("webmcp-access");
                 const off = document.getElementById("webmcp-off");
