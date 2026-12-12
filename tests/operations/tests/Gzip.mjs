@@ -146,4 +146,110 @@ TestRegister.addTests([
             }
         ]
     },
+    {
+        name: "Gzip: Empty input, Fixed Huffman Coding",
+        input: "",
+        expectedOutput: "03000000000000000000",
+        recipeConfig: [
+            {
+                op: "Gzip",
+                args: ["Fixed Huffman Coding", "", "", false]
+            },
+            {
+                op: "Drop bytes",
+                args: [0, 10, false]
+            },
+            {
+                op: "To Hex",
+                args: ["None"]
+            }
+        ]
+    },
+    {
+        name: "Gzip: Empty input, Dynamic Huffman Coding",
+        input: "",
+        expectedOutput: "05c0810800000000207feb030000000000000000",
+        recipeConfig: [
+            {
+                op: "Gzip",
+                args: ["Dynamic Huffman Coding", "", "", false]
+            },
+            {
+                op: "Drop bytes",
+                args: [0, 10, false]
+            },
+            {
+                op: "To Hex",
+                args: ["None"]
+            }
+        ]
+    },
+    {
+        name: "Gzip: Empty input, None (Store)",
+        input: "",
+        expectedOutput: "010000ffff0000000000000000",
+        recipeConfig: [
+            {
+                op: "Gzip",
+                args: ["None (Store)", "", "", false]
+            },
+            {
+                op: "Drop bytes",
+                args: [0, 10, false]
+            },
+            {
+                op: "To Hex",
+                args: ["None"]
+            }
+        ]
+    },
+    {
+        name: "Gzip: Empty input round-trips through Gunzip",
+        input: "",
+        expectedOutput: "",
+        recipeConfig: [
+            {
+                op: "Gzip",
+                args: ["Dynamic Huffman Coding", "", "", false]
+            },
+            {
+                op: "Gunzip",
+                args: []
+            }
+        ]
+    },
+    {
+        name: "Gzip: Empty input with filename, comment and checksum",
+        input: "",
+        expectedOutput: "03000000000000000000",
+        recipeConfig: [
+            {
+                op: "Gzip",
+                args: ["Fixed Huffman Coding", "file", "cmt", true]
+            },
+            {
+                op: "Drop bytes",
+                args: [0, 21, false]
+            },
+            {
+                op: "To Hex",
+                args: ["None"]
+            }
+        ]
+    },
+    {
+        name: "Gzip: Empty input with filename, comment and checksum round-trips through Gunzip",
+        input: "",
+        expectedOutput: "",
+        recipeConfig: [
+            {
+                op: "Gzip",
+                args: ["Fixed Huffman Coding", "file", "cmt", true]
+            },
+            {
+                op: "Gunzip",
+                args: []
+            }
+        ]
+    },
 ]);
