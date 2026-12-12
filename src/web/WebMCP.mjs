@@ -40,9 +40,16 @@ export default class WebMCP {
         return this.workspace.revision;
     }
 
+    /** Returns the current or legacy WebMCP API exposed by the browser. */
+    get modelContext() {
+        const documentModelContext = document.modelContext;
+        if (typeof documentModelContext?.registerTool === "function") return documentModelContext;
+        return navigator.modelContext;
+    }
+
     /** @returns {boolean} */
     get supported() {
-        return Boolean(document.modelContext?.registerTool);
+        return typeof this.modelContext?.registerTool === "function";
     }
 
     /**
@@ -50,7 +57,10 @@ export default class WebMCP {
      * @returns {Promise<PromiseSettledResult[]>}
      */
     enable(contentAccess=false) {
-        if (!this.supported) throw new Error("WebMCP is not supported by this browser");
+        const modelContext = this.modelContext;
+        if (typeof modelContext?.registerTool !== "function") {
+            throw new Error("WebMCP is not supported by this browser");
+        }
         this.disable();
         this.controller = new AbortController();
         this.setContentAccess(contentAccess);
@@ -76,7 +86,7 @@ export default class WebMCP {
             }, (args, call, consent) => this.proposeRecipe(args, call, consent), signal, ["expectedRevision", "recipe"])
         ];
         const registered = Promise.allSettled(registrations);
-        document.modelContext.waitForToolsUntil?.(registered);
+        modelContext.waitForToolsUntil?.(registered);
         return registered.then(results => {
             const failure = results.find(result => result.status === "rejected");
             if (failure) {
@@ -98,7 +108,7 @@ export default class WebMCP {
      */
     async register(name, description, properties, execute, signal, required=Object.keys(properties)) {
         const inputSchema = objectSchema(properties, required);
-        return document.modelContext.registerTool({
+        return this.modelContext.registerTool({
             name,
             description,
             inputSchema,
@@ -383,14 +393,14 @@ export default class WebMCP {
 
     /** Adds a one-step native recipe restore control after acceptance. */
     showRevertButton() {
-        const controls = document.querySelector("#recipe .title .pane-controls");
+        const controls = document.getElementById("webmcp-access");
         if (!controls) return;
         document.getElementById("webmcp-revert")?.remove();
         const button = document.createElement("button");
         button.id = "webmcp-revert";
         button.type = "button";
-        button.className = "btn btn-primary";
-        button.textContent = "Revert accepted agent recipe";
+        button.className = "btn btn-secondary mt-2 text-wrap";
+        button.textContent = "Restore previous recipe";
         button.addEventListener("click", () => {
             if (!this.lastAcceptedRecipe) return;
             if (!this.workspace.matches(this.lastAcceptedRecipe.revision, this.lastAcceptedRecipe.inputId)) {

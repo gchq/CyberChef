@@ -62,6 +62,7 @@ class OptionsWaiter {
      */
     optionsClick(e) {
         e.preventDefault();
+        this.app.setupWebMCPControls();
         $("#options-modal").modal();
     }
 

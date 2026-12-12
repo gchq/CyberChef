@@ -8,7 +8,7 @@ Use `cyberchef_get_session_state` to obtain the active input ID, recipe, and wor
 
 Switching from **Share content** to **Metadata only** cancels calls that started with content permission and discards retained output. Choosing **Off** unregisters the tools, cancels active calls, and clears proposals. The setting resets to **Off** on page exit and back/forward cache restoration.
 
-Evaluation never changes the active recipe. Submit a recipe with `cyberchef_propose_recipe` for human review. Supply its optional `resultId` to show the crib result and output size beside the rationale. The result must match the recipe and the current workspace and consent session. Proposals without a result ID appear as unevaluated. Acceptance and revert both check that the workspace is still current.
+Evaluation never changes the active recipe. Submit a recipe with `cyberchef_propose_recipe` for human review. Supply its optional `resultId` to show the crib result and output size beside the rationale. The result must match the recipe and the current workspace and consent session. Proposals without a result ID appear as unevaluated. After accepting a proposal, **Options → Browser agent access → Restore previous recipe** restores the recipe you had before. Acceptance and restore both check that the workspace is still current.
 
 ## Evaluation limits
 
@@ -41,6 +41,30 @@ Run one of CyberChef’s built-in server commands from the repository root.
 | Development with live reload | `npm start` | [http://localhost:8080](http://localhost:8080) |
 | Build and serve production | `npx grunt prod connect:prod:keepalive` | [http://localhost:8000](http://localhost:8000) |
 | Serve an existing production build | `npx grunt connect:prod:keepalive` | [http://localhost:8000](http://localhost:8000) |
+
+### One-off Codex browser
+
+Use Node.js 24 with npm, a signed-in Codex CLI, and internet access for the initial downloads.
+
+Run this block from the repository root. It downloads Chrome for Testing and starts Codex with a browser connection for this session.
+
+```sh
+CHROME_PATH="$(npx --yes @puppeteer/browsers install chrome@stable --path "$HOME/.cache/cyberchef-webmcp" --format='{{path}}')"
+codex \
+  -c 'mcp_servers.cyberchef_browser.command="npx"' \
+  -c "mcp_servers.cyberchef_browser.args=[\"-y\",\"chrome-devtools-mcp@latest\",\"--executablePath=$CHROME_PATH\",\"--headless=false\",\"--isolated\",\"--categoryExperimentalWebmcp\",\"--chromeArg=--enable-features=WebMCP,WebMCPTesting\",\"--no-usage-statistics\"]" \
+  'Install the project dependencies if needed and build CyberChef. Start the production server as a background task, confirm it is responding, then use the cyberchef_browser MCP connection to open CyberChef at the port the server is actually listening on. Tell me when CyberChef is visible and wait for me to load the sample.'
+```
+
+The dedicated window should show CyberChef after the first browser tool call. `/mcp` showing **connected** confirms that Codex can reach the MCP server. If there is still no window, check whether Codex actually called the browser tool and inspect any error from that call. Keep Codex open during the walkthrough.
+
+1. In the new window, load [encoded.txt](../tests/fixtures/webmcp/encoded.txt) into **Input** and set **Options → Browser agent access → Share content**. The sample should now be visible in the input pane.
+2. In Codex, ask “Using `cyberchef_browser` on the open CyberChef tab, call `list_webmcp_tools` and use `execute_webmcp_tool` for all CyberChef operations. Recover the JSON containing `invoice_id`. The handoff mentions hex, Base64, and XOR with byte `0x42`. Show the evidence and leave a recipe proposal pending for my review. If discovery or execution fails, stop and report the tool error without falling back to screenshots, UI clicks, JavaScript, or shell decoding.” Look for **From Hex → From Base64 → XOR → Gunzip**, a gzip signature of `1f8b08` after XOR, and an `invoice_id` match at byte 2.
+3. Review the pending proposal in the Recipe pane, then accept it. Bake the recipe and compare the result with [expected.json](../tests/fixtures/webmcp/expected.json). Save the recipe, reload it, and bake again to verify that it reproduces the same JSON.
+
+Open **DevTools → Application → WebMCP** to confirm that **Tool activity** records evaluation and proposal calls. **Available tools** confirms only that the page registered the tools. If Codex cannot see `list_webmcp_tools` and `execute_webmcp_tool`, check the bridge's `--categoryExperimentalWebmcp` option before retrying.
+
+### Check the tools in Chrome DevTools
 
 1. Enable the WebMCP testing flag in Chrome or launch Chrome for Testing with `--enable-features=WebMCP,WebMCPTesting`.
 2. Open CyberChef and choose **Metadata only** under **Options → Browser agent access**. Chrome DevTools lists the registered tools and schemas under **Application → WebMCP**.

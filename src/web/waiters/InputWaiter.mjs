@@ -1756,21 +1756,19 @@ class InputWaiter {
     }
 
     /**
-     * Handler for incoming postMessages
-     * If the events data has a `type` property set to `dataSubmit`
-     * the value property is set to the current input
-     * @param {event} e
-     * @param {object} e.data
-     * @param {string} e.data.type - the type of request, currently the only value is "dataSubmit"
-     * @param {string} e.data.value - the value of the message
+     * Handles messages requesting that the current input is set.
+     * @param {MessageEvent} e
+     * @param {{id: string, value: string}} e.data
      */
     handlePostMessage(e) {
         log.debug(e);
-        if ("data" in e && "id" in e.data && "value" in e.data) {
-            if (e.data.id === "setInput") {
-                this.setInput(e.data.value);
-            }
-        }
+        const message = e.data;
+        if (!message || typeof message !== "object" || Array.isArray(message)) return;
+        if (!Object.prototype.hasOwnProperty.call(message, "id") ||
+            !Object.prototype.hasOwnProperty.call(message, "value")) return;
+        if (message.id !== "setInput" || typeof message.value !== "string") return;
+
+        this.setInput(message.value);
     }
 }
 
