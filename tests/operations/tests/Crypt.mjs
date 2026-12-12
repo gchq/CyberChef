@@ -1007,6 +1007,46 @@ The following algorithms will be used based on the size of the key:
         ],
     },
     {
+        name: "AES Decrypt: AES-256-GCM with 12-byte tag",
+        input: "d5f9d2a874d6e8a10fc397af96d3f8e6965a003d02a88db1c85bdebfc35b11",
+        expectedOutput: "{\"steamId\":\"76561198049878030\"}",
+        recipeConfig: [
+            {
+                "op": "AES Decrypt",
+                "args": [
+                    {"option": "Base64", "string": "IZKzlCW70ItujmHF0fG8n0KPxWn7xveMC8SPzNsPQq4="},
+                    {"option": "Base64", "string": "4eWS6HIlhHwR2Uho"},
+                    16,
+                    "GCM", "Hex", "Raw",
+                    {"option": "Hex", "string": "c1c4876c8853a226d6ce1ed2"},
+                    {"option": "Hex", "string": ""},
+                    "Off"
+                ]
+            }
+        ],
+    },
+    {
+        name: "AES Decrypt: GCM rejects unsupported tag length",
+        input: "00112233445566778899aabbccddeeff",
+        expectedOutput: `Invalid GCM authentication tag length: 7 bytes
+
+Supported tag lengths are 16, 15, 14, 13, 12, 8 and 4 bytes.`,
+        recipeConfig: [
+            {
+                "op": "AES Decrypt",
+                "args": [
+                    {"option": "Hex", "string": "00112233445566778899aabbccddeeff"},
+                    {"option": "Hex", "string": "00112233445566778899aabb"},
+                    16,
+                    "GCM", "Hex", "Raw",
+                    {"option": "Hex", "string": "00112233445566"},
+                    {"option": "Hex", "string": ""},
+                    "Off"
+                ]
+            }
+        ],
+    },
+    {
         name: "AES Decrypt: AES-128-GCM, ASCII, AAD",
         input: "daa58faa056c52756aa488aeafbd265b6effcf4eca58220a97b0005b1a9b1e1c9e7a6725d35f5f79b9493de7",
         expectedOutput: "The quick brown fox jumps over the lazy dog.",
