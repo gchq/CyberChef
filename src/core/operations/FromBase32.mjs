@@ -65,9 +65,7 @@ class FromBase32 extends Operation {
             removeNonAlphChars = args[1],
             output = [];
 
-        let chr1, chr2, chr3, chr4, chr5,
-            enc1, enc2, enc3, enc4, enc5, enc6, enc7, enc8,
-            i = 0;
+        let i = 0;
 
         if (removeNonAlphChars) {
             const re = new RegExp("[^" + alphabet.replace(/[\]\\\-^]/g, "\\$&") + "]", "g");
@@ -75,26 +73,31 @@ class FromBase32 extends Operation {
         }
 
         while (i < input.length) {
-            enc1 = alphabet.indexOf(input.charAt(i++));
-            enc2 = alphabet.indexOf(input.charAt(i++) || "=");
-            enc3 = alphabet.indexOf(input.charAt(i++) || "=");
-            enc4 = alphabet.indexOf(input.charAt(i++) || "=");
-            enc5 = alphabet.indexOf(input.charAt(i++) || "=");
-            enc6 = alphabet.indexOf(input.charAt(i++) || "=");
-            enc7 = alphabet.indexOf(input.charAt(i++) || "=");
-            enc8 = alphabet.indexOf(input.charAt(i++) || "=");
+            // Characters are only valid data if they fall within the first
+            // 32 entries of the alphabet. Missing characters, padding and
+            // anything else are treated as absent so that the final quantum
+            // is decoded according to how much of it is actually present.
+            const enc = [];
+            let present = 0;
+            for (let j = 0; j < 8; j++) {
+                const c = input.charAt(i++);
+                const idx = c === "" ? -1 : alphabet.indexOf(c);
+                const valid = idx >= 0 && idx < 32;
+                enc.push(valid ? idx : 0);
+                if (valid && present === j) present++;
+            }
 
-            chr1 = (enc1 << 3) | (enc2 >> 2);
-            chr2 = ((enc2 & 3) << 6) | (enc3 << 1) | (enc4 >> 4);
-            chr3 = ((enc4 & 15) << 4) | (enc5 >> 1);
-            chr4 = ((enc5 & 1) << 7) | (enc6 << 2) | (enc7 >> 3);
-            chr5 = ((enc7 & 7) << 5) | enc8;
+            const chr1 = (enc[0] << 3) | (enc[1] >> 2),
+                chr2 = ((enc[1] & 3) << 6) | (enc[2] << 1) | (enc[3] >> 4),
+                chr3 = ((enc[3] & 15) << 4) | (enc[4] >> 1),
+                chr4 = ((enc[4] & 1) << 7) | (enc[5] << 2) | (enc[6] >> 3),
+                chr5 = ((enc[6] & 7) << 5) | enc[7];
 
-            output.push(chr1);
-            if ((enc2 & 3) !== 0 || enc3 !== 32) output.push(chr2);
-            if ((enc4 & 15) !== 0 || enc5 !== 32) output.push(chr3);
-            if ((enc5 & 1) !== 0 || enc6 !== 32) output.push(chr4);
-            if ((enc7 & 7) !== 0 || enc8 !== 32) output.push(chr5);
+            if (present >= 2) output.push(chr1);
+            if (present >= 4) output.push(chr2);
+            if (present >= 5) output.push(chr3);
+            if (present >= 7) output.push(chr4);
+            if (present >= 8) output.push(chr5);
         }
 
         return output;
