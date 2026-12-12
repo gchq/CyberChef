@@ -437,6 +437,25 @@
                         <h5 class="modal-title">Options</h5>
                     </div>
                     <div class="modal-body" id="options-body">
+                        <fieldset id="webmcp-access" class="form-group mb-4" aria-describedby="webmcp-access-help" hidden>
+                            <legend class="h6">Browser Agent Access (WebMCP)</legend>
+                            <p id="webmcp-access-help" class="mb-2">Allow browser agents direct access to this CyberChef instance. Resets to Off when you leave this page.</p>
+                            <div>
+                                <input type="radio" name="webmcp-access" id="webmcp-off" value="off" checked>
+                                <label for="webmcp-off">Off</label>
+                            </div>
+                            <div>
+                                <input type="radio" name="webmcp-access" id="webmcp-metadata" value="metadata">
+                                <label for="webmcp-metadata">Metadata only</label>
+                                <p class="small mb-2">Agents can browse operations and see recipe steps. Input contents and recipe arguments stay private.</p>
+                            </div>
+                            <div>
+                                <input type="radio" name="webmcp-access" id="webmcp-content" value="content">
+                                <label for="webmcp-content">Share content</label>
+                                <p class="small mb-0">Agents can read an input preview and recipe arguments, try recipes, and inspect results. Agents may send shared data to their providers.</p>
+                            </div>
+                        </fieldset>
+
                         <p style="font-weight: bold">Please note that these options will persist between sessions.</p>
 
                         <div class="form-group option-item">

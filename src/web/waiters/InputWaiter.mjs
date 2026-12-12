@@ -61,6 +61,7 @@ class InputWaiter {
         this.manager = manager;
 
         this.inputTextEl = document.getElementById("input-text");
+        this.pendingInputEdits = new Map();
         this.inputChrEnc = 0;
         this.eolState = 0; // 0 = unset, 1 = detected, 2 = manual
         this.encodingState = 0; // 0 = unset, 1 = detected, 2 = manual
@@ -288,7 +289,7 @@ class InputWaiter {
      * @param {string} data
      * @param {boolean} [silent=false]
      */
-    setInput(data, silent=false) {
+    setInput(data, silent=false, workerDisplay=false) {
         const lineLengthThreshold = 131072; // 128KB
         let wrap = this.app.options.wordWrap;
         if (data.length > lineLengthThreshold) {
@@ -309,9 +310,13 @@ class InputWaiter {
         // We use setTimeout here to delay the editor dispatch until the next event cycle,
         // ensuring all async actions have completed before attempting to set the contents
         // of the editor. This is mainly with the above call to setWordWrap() in mind.
+        const inputNum = this.manager.tabs.getActiveTab("input");
+        const pending = this.pendingInputEdits.get(inputNum);
         setTimeout(() => {
+            if (workerDisplay && (this.manager.tabs.getActiveTab("input") !== inputNum ||
+                this.pendingInputEdits.get(inputNum) !== pending || pending)) return;
             // Insert data into editor, overwriting any previous contents
-            this.silentInputChange = silent;
+            this.silentInputChange = silent || workerDisplay;
             this.inputEditorView.dispatch({
                 changes: {
                     from: 0,
@@ -319,6 +324,8 @@ class InputWaiter {
                     insert: data
                 }
             });
+
+            if (workerDisplay && !silent) this.app.stateChange(null, false);
 
             // If turning word wrap on, do it after we populate the editor
             if (wrap)
@@ -349,6 +356,8 @@ class InputWaiter {
      * Terminates any existing workers and sets up a new InputWorker and LoaderWorker
      */
     setupInputWorker() {
+        for (const pending of this.pendingInputEdits.values()) pending.cancel();
+        this.pendingInputEdits.clear();
         if (this.inputWorker !== null) {
             this.inputWorker.terminate();
             this.inputWorker = null;
@@ -504,7 +513,10 @@ class InputWaiter {
             this.manager.tabs.updateTabProgress(r.inputNum, r.progress, 100, "input");
         }
 
-        const transferable = Object.prototype.hasOwnProperty.call(r, "fileBuffer") ? [r.fileBuffer] : undefined;
+        const transferable = Object.hasOwn(r, "fileBuffer") ? [r.fileBuffer] : undefined;
+        if (transferable && r.inputNum === this.manager.tabs.getActiveTab("input")) {
+            this.app.webMCP.workspaceChanged();
+        }
         this.inputWorker.postMessage({
             action: "loaderWorkerMessage",
             data: r
@@ -553,6 +565,7 @@ class InputWaiter {
                 this.set(r.data.inputNum, r.data.inputObj, r.data.silent);
                 break;
             case "inputAdded":
+                if (r.data.inputNum === this.manager.tabs.getActiveTab("input")) this.app.webMCP.workspaceChanged();
                 this.inputAdded(r.data.changeTab, r.data.inputNum);
                 break;
             case "queueInput":
@@ -575,7 +588,8 @@ class InputWaiter {
                 break;
             case "getInput":
             case "getInputNums":
-                this.callbacks[r.data.id](r.data);
+                this.callbacks[r.data.id]?.(r.data);
+                delete this.callbacks[r.data.id];
                 break;
             case "removeChefWorker":
                 this.removeChefWorker();
@@ -653,7 +667,7 @@ class InputWaiter {
             this.manager.timing.recordTime("inputEncodingEnd", inputNum);
 
             // Populate the input editor
-            this.setInput(inputVal, silent);
+            this.setInput(inputVal, silent, true);
 
             // Set URL to current input
             if (inputVal.length >= 0 && inputVal.length <= 51200) {
@@ -774,8 +788,14 @@ class InputWaiter {
      *
      * @param {number} inputNum
      * @param {string | ArrayBuffer} value
+     * @param {{encoding: number, eolSequence: string}} [editorEdit] - Encoding captured for a pending editor update
      */
-    updateInputValue(inputNum, value, force=false) {
+    updateInputValue(inputNum, value, editorEdit=null) {
+        const {encoding, eolSequence} = editorEdit ?? {encoding: this.getChrEnc(), eolSequence: this.getEOLSeq()};
+        if (!editorEdit) {
+            this.cancelInputEdit(inputNum);
+            if (inputNum === this.manager.tabs.getActiveTab("input")) this.app.webMCP.workspaceChanged();
+        }
         // Prepare the value as a buffer (full value) and a string sample (up to 4096 bytes)
         let buffer;
         let stringSample = "";
@@ -785,8 +805,8 @@ class InputWaiter {
         this.manager.timing.recordTime("inputEncodingStart", tabNum);
         if (typeof value === "string") {
             stringSample = value.slice(0, 4096);
-            if (this.getChrEnc() > 0) {
-                buffer = cptable.utils.encode(this.getChrEnc(), value);
+            if (encoding > 0) {
+                buffer = cptable.utils.encode(encoding, value);
                 buffer = new Uint8Array(buffer).buffer;
             } else {
                 buffer = Utils.strToArrayBuffer(value);
@@ -810,8 +830,8 @@ class InputWaiter {
                 inputNum: inputNum,
                 buffer: buffer,
                 stringSample: stringSample,
-                encoding: this.getChrEnc(),
-                eolSequence: this.getEOLSeq()
+                encoding,
+                eolSequence
             }
         }, transferable);
     }
@@ -842,6 +862,36 @@ class InputWaiter {
                 resolve(r.data);
             });
         });
+    }
+
+    /**
+     * Read the worker's active input after the pending editor generation has been sent.
+     * The worker handles the update before the snapshot request on the same port.
+     *
+     * @param {number} inputNum
+     * @param {number} maxBytes
+     * @param {boolean} preview
+     * @param {import("../webmcpLifetime.mjs").CallLifetime} call
+     * @param {Function} checkRevision
+     * @returns {Promise<Object>}
+     */
+    async getWorkspaceInput(inputNum, maxBytes, preview, call, checkRevision) {
+        const pending = this.pendingInputEdits.get(inputNum);
+        if (pending) await call.wait(pending.sent);
+        call.check();
+        checkRevision();
+        const id = this.callbackID++;
+        try {
+            return await call.wait(new Promise(resolve => {
+                this.callbacks[id] = response => resolve(response.data);
+                this.inputWorker.postMessage({
+                    action: "getInput",
+                    data: {id, inputNum, snapshot: {maxBytes, preview}}
+                });
+            }));
+        } finally {
+            delete this.callbacks[id];
+        }
     }
 
     /**
@@ -913,19 +963,37 @@ class InputWaiter {
         else if (inputLength < 1000000) delay = 200;
         else delay = 500;
 
-        debounce(function(e) {
-            const value = this.getInput();
-            const activeTab = this.manager.tabs.getActiveTab("input");
+        const inputNum = this.manager.tabs.getActiveTab("input");
+        const doc = this.inputEditorView.state.doc;
+        const encoding = this.getChrEnc();
+        const eolSequence = this.getEOLSeq();
+        this.app.webMCP.workspaceChanged();
+        this.cancelInputEdit(inputNum);
+        let finish;
+        const sent = new Promise(resolve => {
+            finish = resolve;
+        });
+        const cancel = () => {
+            clearTimeout(timer);
+            finish();
+        };
+        const commit = () => {
+            try {
+                this.updateInputValue(inputNum, doc.sliceString(0, doc.length, eolSequence), {encoding, eolSequence});
+                this.inputWorker.postMessage({action: "updateTabHeader", data: inputNum});
+                this.app.stateChange(null, false);
+            } finally {
+                this.cancelInputEdit(inputNum);
+            }
+        };
+        const timer = setTimeout(commit, delay);
+        this.pendingInputEdits.set(inputNum, {sent, cancel, commit});
+    }
 
-            this.updateInputValue(activeTab, value);
-            this.inputWorker.postMessage({
-                action: "updateTabHeader",
-                data: activeTab
-            });
-
-            // Fire the statechange event as the input has been modified
-            window.dispatchEvent(this.manager.statechange);
-        }, delay, "inputChange", this, [e])();
+    /** @param {number} inputNum */
+    cancelInputEdit(inputNum) {
+        this.pendingInputEdits.get(inputNum)?.cancel();
+        this.pendingInputEdits.delete(inputNum);
     }
 
     /**
@@ -1163,8 +1231,10 @@ class InputWaiter {
      * @param {FileList} files - The list of files to be loaded
      */
     loadUIFiles(files) {
+        if (files.length) this.app.webMCP.workspaceChanged();
         const numFiles = files.length;
         const activeTab = this.manager.tabs.getActiveTab("input");
+        this.pendingInputEdits.get(activeTab)?.commit();
         log.debug(`Loading ${numFiles} files.`);
 
         // Display the number of files as pending so the user
@@ -1260,6 +1330,8 @@ class InputWaiter {
      * @param {boolean} [changeOutput=false] - If true, also changes the output
      */
     changeTab(inputNum, changeOutput=false) {
+        const activeTab = this.manager.tabs.getActiveTab("input");
+        if (activeTab !== inputNum) this.pendingInputEdits.get(activeTab)?.commit();
         if (this.manager.tabs.getTabItem(inputNum, "input") !== null) {
             this.manager.tabs.changeTab(inputNum, "input");
             this.inputWorker.postMessage({
@@ -1311,6 +1383,7 @@ class InputWaiter {
      * Resets the input, output and info areas, and creates a new inputWorker
      */
     clearAllIoClick() {
+        this.app.webMCP.workspaceChanged();
         this.manager.worker.cancelBake(true, true);
         this.manager.worker.loaded = false;
         this.manager.output.removeAllOutputs();
@@ -1449,6 +1522,8 @@ class InputWaiter {
      * @param {boolean} tabsRight - True if there are input tabs to the right of the displayed tabs
      */
     refreshTabs(nums, activeTab, tabsLeft, tabsRight) {
+        const previous = this.manager.tabs.getActiveTab("input");
+        if (previous !== activeTab) this.pendingInputEdits.get(previous)?.commit();
         this.manager.tabs.refreshTabs(nums, activeTab, tabsLeft, tabsRight, "input");
 
         this.inputWorker.postMessage({
@@ -1467,6 +1542,8 @@ class InputWaiter {
      * @param {number} inputNum - The inputNum of the tab to be removed
      */
     removeInput(inputNum) {
+        if (inputNum === this.manager.tabs.getActiveTab("input")) this.app.webMCP.workspaceChanged();
+        this.cancelInputEdit(inputNum);
         let refresh = false;
         if (this.manager.tabs.getTabItem(inputNum, "input") !== null) {
             refresh = true;
@@ -1679,21 +1756,19 @@ class InputWaiter {
     }
 
     /**
-     * Handler for incoming postMessages
-     * If the events data has a `type` property set to `dataSubmit`
-     * the value property is set to the current input
-     * @param {event} e
-     * @param {object} e.data
-     * @param {string} e.data.type - the type of request, currently the only value is "dataSubmit"
-     * @param {string} e.data.value - the value of the message
+     * Handles messages requesting that the current input is set.
+     * @param {MessageEvent} e
+     * @param {{id: string, value: string}} e.data
      */
     handlePostMessage(e) {
         log.debug(e);
-        if ("data" in e && "id" in e.data && "value" in e.data) {
-            if (e.data.id === "setInput") {
-                this.setInput(e.data.value);
-            }
-        }
+        const message = e.data;
+        if (!message || typeof message !== "object" || Array.isArray(message)) return;
+        if (!Object.prototype.hasOwnProperty.call(message, "id") ||
+            !Object.prototype.hasOwnProperty.call(message, "value")) return;
+        if (message.id !== "setInput" || typeof message.value !== "string") return;
+
+        this.setInput(message.value);
     }
 }
 
