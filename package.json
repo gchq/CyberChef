@@ -201,6 +201,9 @@
     },
     "nightwatch": {
       "mocha": "^12.0.3"
+    },
+    "html-webpack-plugin": {
+      "css-select" : "^7.0.0"
     }
   },
   "allowScripts": {
