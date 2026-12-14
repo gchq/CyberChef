@@ -48,7 +48,7 @@ module.exports = function (grunt) {
         ]);
 
     grunt.registerTask("testui",
-        "A task which runs all the UI tests in the tests directory. The prod task must already have been run.",
+        "A task which runs the Playwright UI tests. The prod task must already have been run.",
         ["connect:prod", "exec:browserTests"]);
 
     grunt.registerTask("testnodeconsumer",
@@ -390,7 +390,7 @@ module.exports = function (grunt) {
                 sync: true
             },
             browserTests: {
-                command: "./node_modules/.bin/nightwatch --env prod"
+                command: "./node_modules/.bin/playwright test --config tests/browser/playwright.config.js --project=prod"
             },
             setupNodeConsumers: {
                 command: chainCommands([
