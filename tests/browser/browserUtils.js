@@ -17,6 +17,7 @@ function clear(browser) {
         .click("#clr-recipe")
         .click("#clr-io")
         .waitForElementNotPresent("#rec-list li.operation")
+        .waitForElementPresent("#input-tabs li.active-input-tab")
         .expect.element("#input-text .cm-content").text.that.equals("");
 }
 
@@ -213,6 +214,13 @@ function expectOutput(browser, expected, waitNotNull=false, waitWindow=5000) {
  * @param {string|RegExp} expected - The expected input value
  */
 function expectInput(browser, expected) {
+    browser.waitUntil(async function() {
+        const input = await this.execute(function() {
+            return window.app.manager.input.inputEditorView.state.doc.toString();
+        });
+        return expected instanceof RegExp ? expected.test(input) : input === expected;
+    }, 5000);
+
     browser.execute(expected => {
         return window.app.manager.input.inputEditorView.state.doc.toString();
     }, [expected], function({value}) {

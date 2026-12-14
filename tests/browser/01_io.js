@@ -167,6 +167,20 @@ module.exports = {
         browser.expect.element("#output-text .cm-status-bar .eol-value").text.to.equal("LF");
     },
 
+    "Setting input waits for the new input tab": browser => {
+        browser.execute(function() {
+            const input = window.app.manager.input;
+            const addInput = input.addInput;
+            input.addInput = function(...args) {
+                setTimeout(() => addInput.apply(input, args), 600);
+            };
+        });
+
+        utils.setInput(browser, "test input", false);
+        utils.bake(browser);
+        utils.expectOutput(browser, "test input", true);
+    },
+
     "Autobaking the latest input": browser => {
         // Use the sleep recipe to simulate a long running task
         utils.loadRecipe(browser, "Sleep", "input", [2000]);
