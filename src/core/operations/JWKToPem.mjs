@@ -9,12 +9,12 @@ import Operation from "../Operation.mjs";
 import OperationError from "../errors/OperationError.mjs";
 
 /**
- * PEM to JWK operation
+ * JWK to PEM operation
  */
-class PEMToJWK extends Operation {
+class JWKToPem extends Operation {
 
     /**
-     * PEMToJWK constructor
+     * JWKToPem constructor
      */
     constructor() {
         super();
@@ -77,4 +77,4 @@ class PEMToJWK extends Operation {
     }
 }
 
-export default PEMToJWK;
+export default JWKToPem;

@@ -16,7 +16,8 @@ import chef from "../../../src/node/index.mjs";
 import { OperationError, ExcludedOperationError } from "../../../src/core/errors/index.mjs";
 import NodeDish from "../../../src/node/NodeDish.mjs";
 
-import { toBase32, magic} from "../../../src/node/index.mjs";
+import { operations, toBase32, magic } from "../../../src/node/index.mjs";
+import { sanitise } from "../../../src/node/apiUtils.mjs";
 import TestRegister from "../../lib/TestRegister.mjs";
 
 TestRegister.addApiTests([
@@ -473,6 +474,51 @@ TestRegister.addApiTests([
         // First element (subheading) removed
         assert.equal(chef.convertDistance.args.inputUnits.options[0], "Nanometres (nm)");
         assert.equal(chef.defangURL.args.process.options[1], "Only full URLs");
+    }),
+
+    it("Node API operations should all have unique sanitised opNames", () => {
+        const seen = new Map();
+        const duplicates = [];
+
+        for (const op of operations) {
+            const key = sanitise(op.opName);
+            if (seen.has(key)) {
+                duplicates.push([seen.get(key), op.opName]);
+            } else {
+                seen.set(key, op.opName);
+            }
+        }
+
+        assert.deepStrictEqual(duplicates, []);
+    }),
+
+    it("chef.help and chef.bake: JWK to PEM and PEM to JWK resolve distinctly by name", async () => {
+        const jwk = JSON.stringify({
+            kty: "EC",
+            crv: "P-256",
+            x: "DUc8A0EDNKoCYIPWMHz1yUzqE5mJgusgcAE8H6810fk",
+            y: "CfGZkzYggmurC4Edrw9VTYdnYoq1oCjx-D1TCmr-Xuk"
+        });
+        const pem = [
+            "-----BEGIN PUBLIC KEY-----",
+            "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEDUc8A0EDNKoCYIPWMHz1yUzqE5mJ",
+            "gusgcAE8H6810fkJ8ZmTNiCCa6sLgR2vD1VNh2diirWgKPH4PVMKav5e6Q==",
+            "-----END PUBLIC KEY-----"
+        ].join("\n");
+
+        assert.strictEqual(chef.JWKToPem.opName, "JWKToPem");
+        assert.strictEqual(chef.PEMToJWK.opName, "PEMToJWK");
+        assert.strictEqual(chef.help(chef.JWKToPem)[0].name, "JWK to PEM");
+        assert.strictEqual(chef.help(chef.PEMToJWK)[0].name, "PEM to JWK");
+
+        const pemByDisplayName = await chef.bake(jwk, "JWK to PEM");
+        assert.strictEqual(pemByDisplayName.toString().replace(/\r\n/g, "\n").trim(), pem);
+
+        const pemByOpName = await chef.bake(jwk, "JWKToPem");
+        assert.strictEqual(pemByOpName.toString().replace(/\r\n/g, "\n").trim(), pem);
+
+        const jwkByDisplayName = await chef.bake(pem, "PEM to JWK");
+        assert.deepStrictEqual(JSON.parse(jwkByDisplayName.toString()), JSON.parse(jwk));
     }),
 
 ]);
