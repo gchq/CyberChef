@@ -9,7 +9,7 @@ import "./stylesheets/index.js";
 
 // Libs
 import "arrive";
-import "snackbarjs";
+import "../core/vendor/snackbar.js";
 import "bootstrap-material-design/js/index";
 import "bootstrap-colorpicker";
 import moment from "moment-timezone";
