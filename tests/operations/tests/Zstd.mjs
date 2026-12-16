@@ -24,7 +24,7 @@ TestRegister.addTests([
         ]
     },
     {
-        // Generated using: node --input-type=module -e "import {Zstd} from '@hpcc-js/wasm-zstd'; const z=await Zstd.load(); console.log(Buffer.from(z.compress(new TextEncoder().encode('The cat sat on the mat.'),3)).toString('hex'));"
+        // Generated using: printf 'The cat sat on the mat.' > a; zstd -3 --no-check a; xxd -p a.zst | tr -d '\n'
         name: "Zstd compress: level 3",
         input: "The cat sat on the mat.",
         expectedOutput: "28b52ffd2017b900005468652063617420736174206f6e20746865206d61742e",
@@ -40,7 +40,7 @@ TestRegister.addTests([
         ]
     },
     {
-        // Generated using: node --input-type=module -e "import {Zstd} from '@hpcc-js/wasm-zstd'; const z=await Zstd.load(); console.log(Buffer.from(z.compress(new TextEncoder().encode('The cat sat on the mat.'),3)).toString('hex'));"
+        // Generated using: printf 'The cat sat on the mat.' > a; zstd -3 --no-check a; xxd -p a.zst | tr -d '\n'
         name: "Zstd decompress: known vector",
         input: "28b52ffd2017b900005468652063617420736174206f6e20746865206d61742e",
         expectedOutput: "The cat sat on the mat.",
@@ -238,6 +238,89 @@ TestRegister.addTests([
             {
                 op: "Zstd Decompress",
                 args: []
+            }
+        ]
+    },
+    {
+        // The checksummed frame above, with the last byte of its checksum changed.
+        name: "Zstd decompress: checksum mismatch error",
+        input: "28b52ffd0458b900005468652063617420736174206f6e20746865206d61742e2d278f36",
+        expectedOutput: "Failed to decompress: the input is corrupt, as the decompressed data does not match its checksum.",
+        recipeConfig: [
+            {
+                op: "From Hex",
+                args: ["None"]
+            },
+            {
+                op: "Zstd Decompress",
+                args: []
+            }
+        ]
+    },
+    {
+        // A frame holding 'abc' that declares a 256MiB window, as zstd --long=28 does.
+        name: "Zstd decompress: window too large error",
+        input: "28b52ffd0090190000616263",
+        expectedOutput: "Failed to decompress: the input needs a window larger than 128MiB, which is not supported.",
+        recipeConfig: [
+            {
+                op: "From Hex",
+                args: ["None"]
+            },
+            {
+                op: "Zstd Decompress",
+                args: []
+            }
+        ]
+    },
+    {
+        // A frame of 4097 RLE blocks of 128KiB, one block over the limit, itself compressed
+        // so that it fits here.
+        name: "Zstd decompress: output size limit error",
+        input: "28b52ffd600a3fb500007028b52ffd003802001000030010000100f97fde2101",
+        expectedOutput: "Failed to decompress: the input decompresses to more than 512MiB.",
+        recipeConfig: [
+            {
+                op: "From Hex",
+                args: ["None"]
+            },
+            {
+                op: "Zstd Decompress",
+                args: []
+            },
+            {
+                op: "Zstd Decompress",
+                args: []
+            }
+        ]
+    },
+    {
+        name: "Detect File Type: Zstd frame",
+        input: "28b52ffd2017b900005468652063617420736174206f6e20746865206d61742e",
+        expectedOutput: "File type:   Zstandard (zstd)\nExtension:   zst\nMIME type:   application/zstd\n",
+        recipeConfig: [
+            {
+                op: "From Hex",
+                args: ["None"]
+            },
+            {
+                op: "Detect File Type",
+                args: [true, true, true, true, true, true, true]
+            }
+        ]
+    },
+    {
+        name: "Detect File Type: Zstd skippable frame",
+        input: "502a4d18040000006d65746128b52ffd2403190000616263990977ad",
+        expectedOutput: "File type:   Zstandard skippable frame (zstd)\nExtension:   zst\nMIME type:   application/zstd\n",
+        recipeConfig: [
+            {
+                op: "From Hex",
+                args: ["None"]
+            },
+            {
+                op: "Detect File Type",
+                args: [true, true, true, true, true, true, true]
             }
         ]
     }

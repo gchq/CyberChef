@@ -52,6 +52,23 @@ export function compress(zstd, data, level) {
 }
 
 /**
+ * Explains a decoding error from the library. Some of them are raised for input
+ * that is valid but not supported here, so those should not be called invalid.
+ *
+ * @param {Error} err
+ * @returns {string}
+ */
+function describeError(err) {
+    if (/dictionary/i.test(err.message))
+        return "the input was compressed with a dictionary, which is not supported.";
+    if (/too much memory/i.test(err.message))
+        return "the input needs a window larger than 128MiB, which is not supported.";
+    if (/checksum/i.test(err.message))
+        return "the input is corrupt, as the decompressed data does not match its checksum.";
+    return "the input is not valid Zstandard data.";
+}
+
+/**
  * Decompresses a Zstandard stream, however many frames it holds and whether or
  * not those frames declare their decompressed size.
  *
@@ -69,9 +86,7 @@ export function decompress(zstd, data) {
         try {
             output = zstd.decompressChunk(data.subarray(offset, offset + INPUT_SLICE_SIZE));
         } catch (err) {
-            if (/dictionary/i.test(err.message))
-                throw new OperationError("Failed to decompress: the input was compressed with a dictionary, which is not supported.");
-            throw new OperationError("Failed to decompress: the input is not valid Zstandard data.");
+            throw new OperationError(`Failed to decompress: ${describeError(err)}`);
         }
 
         totalSize += output.length;
