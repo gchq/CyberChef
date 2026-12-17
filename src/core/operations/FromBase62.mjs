@@ -22,7 +22,7 @@ class FromBase62 extends Operation {
 
         this.name = "From Base62";
         this.module = "Default";
-        this.description = "Base62 is a notation for encoding arbitrary byte data using a restricted set of symbols that can be conveniently used by humans and processed by computers. The high number base results in shorter strings than with the decimal or hexadecimal system.";
+        this.description = "Base62 is a notation for encoding arbitrary byte data using a restricted set of symbols that can be conveniently used by humans and processed by computers. The high number base results in shorter strings than with the decimal or hexadecimal system. Leading copies of the first alphabet character are restored as leading zero bytes.";
         this.infoURL = "https://wikipedia.org/wiki/List_of_numeral_systems";
         this.inputType = "string";
         this.outputType = "byteArray";
@@ -48,8 +48,20 @@ class FromBase62 extends Operation {
         const re = new RegExp("[^" + alphabet.replace(/[[\]\\\-^$]/g, "\\$&") + "]", "g");
         input = input.replace(re, "");
 
+        // A non-zero value never starts with the zero digit, so leading
+        // zero digits are leading zero bytes. Do not also decode a bare
+        // zero: that would add one extra 0x00.
+        let zeroPrefix = 0;
+        while (zeroPrefix < input.length && input[zeroPrefix] === alphabet[0]) {
+            zeroPrefix++;
+        }
+        const digits = input.slice(zeroPrefix);
+        if (digits.length === 0 && zeroPrefix > 0) {
+            return new Array(zeroPrefix).fill(0);
+        }
+
         // Read number in using Base62 alphabet
-        const number = new BN62(input, 62);
+        const number = new BN62(digits, 62);
         // Copy to new BigNumber object that uses the default alphabet
         const normalized = new BigNumber(number);
 
@@ -57,7 +69,9 @@ class FromBase62 extends Operation {
         let hex = normalized.toString(16);
         if (hex.length % 2 !== 0) hex = "0" + hex;
 
-        return Utils.convertToByteArray(hex, "Hex");
+        const bytes = Utils.convertToByteArray(hex, "Hex");
+        if (zeroPrefix === 0) return bytes;
+        return new Array(zeroPrefix).fill(0).concat(bytes);
     }
 
 }
