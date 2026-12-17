@@ -9,6 +9,7 @@ import Utils from "../Utils.mjs";
 import forge from "node-forge";
 import OperationError from "../errors/OperationError.mjs";
 import { toHexFast } from "../lib/Hex.mjs";
+import { aesCtr } from "../lib/CTR.mjs";
 
 /**
  * AES Encrypt operation
@@ -134,20 +135,28 @@ The following algorithms will be used based on the size of the key:
         if (noPadding && input.length % 16 !== 0) {
             throw new OperationError("Input length must be a multiple of 16 bytes for NoPadding modes.");
         }
-        const cipher = forge.cipher.createCipher("AES-" + mode, key);
-        cipher.start({
-            iv: iv,
-            additionalData: mode === "GCM" ? aad : undefined
-        });
-        if (noPadding) {
-            cipher.mode.pad = function (output, options) {
-                return true;
-            };
-        }
-        cipher.update(forge.util.createBuffer(input));
-        cipher.finish();
 
-        let output = cipher.output.getBytes();
+        let output, cipher;
+        if (mode === "CTR") {
+            // forge's CTR mode only increments the least significant 32 bits of
+            // the counter, so a corrected implementation is used instead.
+            output = aesCtr(key, iv, input);
+        } else {
+            cipher = forge.cipher.createCipher("AES-" + mode, key);
+            cipher.start({
+                iv: iv,
+                additionalData: mode === "GCM" ? aad : undefined
+            });
+            if (noPadding) {
+                cipher.mode.pad = function (output, options) {
+                    return true;
+                };
+            }
+            cipher.update(forge.util.createBuffer(input));
+            cipher.finish();
+
+            output = cipher.output.getBytes();
+        }
 
         if (includeIV === "Prepend") {
             output = iv + output;
