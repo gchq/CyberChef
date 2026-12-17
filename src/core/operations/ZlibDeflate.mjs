@@ -5,7 +5,7 @@
  */
 
 import Operation from "../Operation.mjs";
-import {COMPRESSION_TYPE, ZLIB_COMPRESSION_TYPE_LOOKUP} from "../lib/Zlib.mjs";
+import {COMPRESSION_TYPE, ZLIB_COMPRESSION_TYPE_LOOKUP, zlibDeflateEmpty} from "../lib/Zlib.mjs";
 import zlibAndGzip from "zlibjs/bin/zlib_and_gzip.min.js";
 
 const Zlib = zlibAndGzip.Zlib;
@@ -42,6 +42,11 @@ class ZlibDeflate extends Operation {
      * @returns {ArrayBuffer}
      */
     run(input, args) {
+        // zlibjs produces corrupt output for empty input, so the correct
+        // constant stream is emitted directly instead.
+        if (input.byteLength === 0) {
+            return zlibDeflateEmpty(args[0]).buffer;
+        }
         const deflate = new Zlib.Deflate(new Uint8Array(input), {
             compressionType: ZLIB_COMPRESSION_TYPE_LOOKUP[args[0]]
         });
