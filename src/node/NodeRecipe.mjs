@@ -56,7 +56,7 @@ class NodeRecipe {
         // CASE: op, maybe with configuration
         } else if (ing.op) {
             const sanitisedOp = this._validateIngredient(ing.op);
-            if (ing.args) {
+            if (ing.args !== null && ing.args !== undefined) {
                 return {op: sanitisedOp, args: ing.args};
             }
             return sanitisedOp;
