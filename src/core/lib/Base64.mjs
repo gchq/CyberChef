@@ -73,6 +73,7 @@ export function toBase64(data, alphabet="A-Za-z0-9+/=") {
  * @param {string} [alphabet="A-Za-z0-9+/="]
  * @param {string} [returnType="string"] - Either "string" or "byteArray"
  * @param {boolean} [removeNonAlphChars=true]
+ * @param {boolean} [strictMode=false]
  * @returns {byteArray}
  *
  * @example
@@ -130,15 +131,28 @@ export function fromBase64(data, alphabet="A-Za-z0-9+/=", returnType="string", r
         i = 0;
 
     while (i < data.length) {
-        // Including `|| null` forces empty strings to null so that indexOf returns -1 instead of 0
-        enc1 = alphabet.indexOf(data.charAt(i++) || null);
-        enc2 = alphabet.indexOf(data.charAt(i++) || null);
-        enc3 = alphabet.indexOf(data.charAt(i++) || null);
-        enc4 = alphabet.indexOf(data.charAt(i++) || null);
+        // `undefined` means the quantum ran off the end of an unpadded string.
+        // A negative index is a real character that is not in the alphabet.
+        // `|| null` is still required for the in-range read: indexOf("") is 0.
+        const readEnc = () => {
+            if (i >= data.length) return undefined;
+            return alphabet.indexOf(data.charAt(i++) || null);
+        };
+        enc1 = readEnc();
+        enc2 = readEnc();
+        enc3 = readEnc();
+        enc4 = readEnc();
 
-        if (strictMode && (enc1 < 0 || enc2 < 0 || enc3 < 0 || enc4 < 0)) {
+        if (strictMode && [enc1, enc2, enc3, enc4].some(enc => enc !== undefined && enc < 0)) {
             throw new OperationError("Error: Base64 input contains non-alphabet char(s)");
         }
+
+        // Keep the historical non-strict values (indexOf(null) === -1). In strict
+        // mode, missing characters are omitted padding, same as an explicit pad.
+        if (enc1 === undefined) enc1 = -1;
+        if (enc2 === undefined) enc2 = -1;
+        if (enc3 === undefined) enc3 = strictMode ? 64 : -1;
+        if (enc4 === undefined) enc4 = strictMode ? 64 : -1;
 
         chr1 = (enc1 << 2) | (enc2 >> 4);
         chr2 = ((enc2 & 15) << 4) | (enc3 >> 2);

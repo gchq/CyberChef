@@ -117,6 +117,99 @@ TestRegister.addTests([
         ],
     },
     {
+        name: "From Base64: URL-safe strict round trip",
+        input: "test",
+        expectedOutput: "test",
+        recipeConfig: [
+            {
+                op: "To Base64",
+                args: ["A-Za-z0-9-_"],
+            },
+            {
+                op: "From Base64",
+                args: ["A-Za-z0-9-_", false, true],
+            },
+        ],
+    },
+    {
+        name: "From Base64: URL-safe strict, 1 byte",
+        input: "a",
+        expectedOutput: "a",
+        recipeConfig: [
+            {
+                op: "To Base64",
+                args: ["A-Za-z0-9-_"],
+            },
+            {
+                op: "From Base64",
+                args: ["A-Za-z0-9-_", false, true],
+            },
+        ],
+    },
+    {
+        name: "From Base64: URL-safe strict, 2 bytes",
+        input: "ab",
+        expectedOutput: "ab",
+        recipeConfig: [
+            {
+                op: "To Base64",
+                args: ["A-Za-z0-9-_"],
+            },
+            {
+                op: "From Base64",
+                args: ["A-Za-z0-9-_", false, true],
+            },
+        ],
+    },
+    {
+        name: "From Base64: URL-safe strict, 3 bytes",
+        input: "abc",
+        expectedOutput: "abc",
+        recipeConfig: [
+            {
+                op: "To Base64",
+                args: ["A-Za-z0-9-_"],
+            },
+            {
+                op: "From Base64",
+                args: ["A-Za-z0-9-_", false, true],
+            },
+        ],
+    },
+    {
+        name: "From Base64: standard alphabet strict with padding",
+        input: "dGVzdA==",
+        expectedOutput: "test",
+        recipeConfig: [
+            {
+                op: "From Base64",
+                args: ["A-Za-z0-9+/=", false, true],
+            },
+        ],
+    },
+    {
+        name: "From Base64: strict rejects non-alphabet characters",
+        input: "@@@@",
+        expectedOutput: "Error: Base64 input contains non-alphabet char(s)",
+        recipeConfig: [
+            {
+                op: "From Base64",
+                args: ["A-Za-z0-9-_", false, true],
+            },
+        ],
+    },
+    {
+        name: "From Base64: strict rejects length 4n+1",
+        input: "abcde",
+        expectedOutput: "Error: Invalid Base64 input length (5). Cannot be 4n+1, even without padding chars.",
+        recipeConfig: [
+            {
+                op: "From Base64",
+                args: ["A-Za-z0-9-_", false, true],
+            },
+        ],
+    },
+    {
         name: "Show Base64 offsets: escapes static output",
         input: "\x00\x10\x83\x10\x51\x87",
         expectedOutput: "&lt;script&gt;\n&lt;AQmsBRk66\n&lt;ia1AEIM6",
