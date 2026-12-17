@@ -194,5 +194,110 @@ TestRegister.addTests([
             },
         ],
     },
+    {
+        name: "From Base32: unpadded input, full quantum",
+        input: "MZXW6YTBOI",
+        expectedOutput: "666f6f626172",
+        recipeConfig: [
+            {
+                op: "From Base32",
+                args: ["A-Z2-7=", true],
+            },
+            {
+                op: "To Hex",
+                args: ["None", 0],
+            },
+        ],
+    },
+    {
+        name: "From Base32: unpadded input, 2 characters",
+        input: "MY",
+        expectedOutput: "66",
+        recipeConfig: [
+            {
+                op: "From Base32",
+                args: ["A-Z2-7=", true],
+            },
+            {
+                op: "To Hex",
+                args: ["None", 0],
+            },
+        ],
+    },
+    {
+        name: "From Base32: unpadded input, 4 characters",
+        input: "MZXQ",
+        expectedOutput: "666f",
+        recipeConfig: [
+            {
+                op: "From Base32",
+                args: ["A-Z2-7=", true],
+            },
+            {
+                op: "To Hex",
+                args: ["None", 0],
+            },
+        ],
+    },
+    {
+        name: "From Base32: unpadded input, 5 characters",
+        input: "MZXW6",
+        expectedOutput: "666f6f",
+        recipeConfig: [
+            {
+                op: "From Base32",
+                args: ["A-Z2-7=", true],
+            },
+            {
+                op: "To Hex",
+                args: ["None", 0],
+            },
+        ],
+    },
+    {
+        name: "From Base32: unpadded input, 7 characters",
+        input: "MZXW6YQ",
+        expectedOutput: "666f6f62",
+        recipeConfig: [
+            {
+                op: "From Base32",
+                args: ["A-Z2-7=", true],
+            },
+            {
+                op: "To Hex",
+                args: ["None", 0],
+            },
+        ],
+    },
+    {
+        name: "From Base32: unpadded input, alphabet without padding character",
+        input: "9L8G",
+        expectedOutput: "4d51",
+        recipeConfig: [
+            {
+                op: "From Base32",
+                args: ["0-9A-V", true],
+            },
+            {
+                op: "To Hex",
+                args: ["None", 0],
+            },
+        ],
+    },
+    {
+        name: "From Base32: padded input unaffected",
+        input: "MZXW6===",
+        expectedOutput: "666f6f",
+        recipeConfig: [
+            {
+                op: "From Base32",
+                args: ["A-Z2-7=", true],
+            },
+            {
+                op: "To Hex",
+                args: ["None", 0],
+            },
+        ],
+    },
 ]);
 
