@@ -12,6 +12,7 @@ import HTMLOperation from "./HTMLOperation.mjs";
 import Split from "split.js";
 import moment from "moment-timezone";
 import cptable from "codepage";
+import WebMCP from "./WebMCP.mjs";
 
 
 /**
@@ -36,6 +37,7 @@ class App {
         this.options       = Object.assign({}, defaultOptions);
 
         this.manager       = new Manager(this);
+        this.webMCP        = new WebMCP(this);
 
         this.baking        = false;
         this.autoBake_     = false;
@@ -71,6 +73,7 @@ class App {
         this.manager.options.applyPreferredColorScheme();
         this.populateOperationsList();
         this.manager.setup();
+        this.setupWebMCPControls();
         this.manager.output.saveBombe();
         this.adjustComponentSizes();
         this.setCompileMessage();
@@ -255,6 +258,46 @@ class App {
                 inputNum: inputNum,
                 silent: true
             }
+        });
+    }
+
+
+    /** Adds explicit, opt-in controls for browser agent access. */
+    setupWebMCPControls() {
+        const settings = document.getElementById("webmcp-access");
+        if (!settings?.hidden || !this.webMCP.supported) return;
+        const off = settings.querySelector("#webmcp-off");
+        off.checked = true;
+        settings.hidden = false;
+        let attempt = 0;
+        const reset = () => {
+            attempt++;
+            off.checked = true;
+            this.webMCP.disable();
+        };
+        settings.addEventListener("change", async event => {
+            const mode = event.target.value;
+            if (mode === "off") {
+                reset();
+                return;
+            }
+            const shareContent = mode === "content";
+            if (this.webMCP.controller) {
+                this.webMCP.setContentAccess(shareContent);
+                return;
+            }
+            const current = ++attempt;
+            try {
+                await this.webMCP.enable(shareContent);
+            } catch (error) {
+                if (current !== attempt) return;
+                reset();
+                this.alert(Utils.escapeHtml(error.message));
+            }
+        });
+        window.addEventListener("pagehide", reset);
+        window.addEventListener("pageshow", event => {
+            if (event.persisted) reset();
         });
     }
 
@@ -589,6 +632,7 @@ class App {
      * @param {Object[]} recipeConfig - The recipe configuration
      */
     setRecipeConfig(recipeConfig) {
+        this.webMCP.workspaceChanged();
         document.getElementById("rec-list").innerHTML = null;
 
         for (let i = 0; i < recipeConfig.length; i++) {
@@ -783,11 +827,13 @@ class App {
      *
      * @listens Manager#statechange
      * @param {event} e
+     * @param {boolean} [advanceWorkspace] - Whether this is a new visible mutation
      */
-    stateChange(e) {
+    stateChange(e, advanceWorkspace=true) {
         // Bump the state-change counter synchronously so a manual bake invoked between
         // here and the debounced autoBake firing can record it via bakeStateId.
         this.stateChangeId++;
+        if (advanceWorkspace) this.webMCP.workspaceChanged();
 
         debounce(function() {
             this.progress = 0;

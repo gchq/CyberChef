@@ -249,10 +249,26 @@ self.bakeInput = function(inputNum, bakeId) {
  */
 self.getInput = function(inputData) {
     const input = self.inputs[inputData.inputNum];
+    if (inputData.snapshot) {
+        const {maxBytes, preview} = inputData.snapshot;
+        let data = null;
+        let transfer = [];
+        if (input) {
+            const {type, encoding, buffer} = input;
+            const size = buffer.byteLength;
+            data = {type, encoding, size};
+            if (preview || (maxBytes > 0 && size <= maxBytes)) {
+                data.buffer = buffer.slice(0, maxBytes);
+                transfer = [data.buffer];
+            }
+        }
+        self.postMessage({action: "getInput", data: {data, id: inputData.id}}, transfer);
+        return;
+    }
     self.postMessage({
         action: "getInput",
         data: {
-            data: inputData.getObj ? input : input.buffer,
+            data: inputData.getObj ? input : input?.buffer,
             id: inputData.id
         }
     });

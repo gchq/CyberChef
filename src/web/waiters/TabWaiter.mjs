@@ -149,6 +149,7 @@ class TabWaiter {
      * @param {string} io - Either "input" or "output"
      */
     refreshTabs(nums, activeTab, tabsLeft, tabsRight, io) {
+        const previousInput = io === "input" ? this.getActiveTab(io) : null;
         const tabsList = document.getElementById(`${io}-tabs`);
 
         // Remove existing tab elements
@@ -161,6 +162,8 @@ class TabWaiter {
             const active = (nums[i] === activeTab);
             tabsList.appendChild(this.createTabElement(nums[i], active, io));
         }
+
+        if (io === "input" && previousInput !== this.getActiveTab(io)) this.app.webMCP.workspaceChanged();
 
         // Display shadows if there are tabs left / right of the displayed tabs
         if (tabsLeft) {
@@ -190,6 +193,7 @@ class TabWaiter {
      * @return {boolean} - False if the tab is not currently being displayed
      */
     changeTab(inputNum, io) {
+        const previousInput = io === "input" ? this.getActiveTab(io) : null;
         const tabsList = document.getElementById(`${io}-tabs`);
 
         let found = false;
@@ -203,6 +207,7 @@ class TabWaiter {
             }
         }
 
+        if (io === "input" && previousInput !== this.getActiveTab(io)) this.app.webMCP.workspaceChanged();
         return found;
     }
 

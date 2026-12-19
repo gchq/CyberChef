@@ -23,6 +23,20 @@ class Chef {
 
 
     /**
+     * Validate recipe operation arguments without running operations.
+     *
+     * @param {Object[]} recipeConfig
+     * @returns {Promise<boolean>}
+     */
+    async validateRecipe(recipeConfig) {
+        const recipe = new Recipe(recipeConfig);
+        await recipe._hydrateOpList();
+        for (const operation of recipe.opList) operation.validateIngredients(operation.ingValues);
+        return true;
+    }
+
+
+    /**
      * Runs the recipe over the input.
      *
      * @param {string|ArrayBuffer} input - The input data as a string or ArrayBuffer
@@ -52,7 +66,7 @@ class Chef {
         this.dish.set(input, type);
 
         try {
-            progress = await recipe.execute(this.dish, progress);
+            progress = await recipe.execute(this.dish, progress, {}, options.onStage);
         } catch (err) {
             log.error(err);
 
