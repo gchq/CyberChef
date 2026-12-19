@@ -80,7 +80,21 @@ class ExtractIPAddresses extends Operation {
 
             // Then we allow IPv4 addresses to be expressed either entirely in decimal or entirely in Octal
             ipv4 = "(?:" + ipv4Decimal + "|" + ipv4Octal + ")",
-            ipv6 = "((?=.*::)(?!.*::.+::)(::)?([\\dA-F]{1,4}:(:|\\b)|){5}|([\\dA-F]{1,4}:){6})(([\\dA-F]{1,4}((?!\\3)::|:\\b|(?![\\dA-F])))|(?!\\2\\3)){2}";
+
+            // IPv6 matching is built up from the complete set of compressed and uncompressed
+            // forms. Lookbehind and lookahead exclude matches starting or ending part-way
+            // through a hexadecimal group or a colon-separated sequence.
+            ipv6Full = "(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}",
+            ipv6Compressed =
+                "(?:[0-9A-Fa-f]{1,4}:){1,7}:|" +
+                "(?:[0-9A-Fa-f]{1,4}:){1,6}:[0-9A-Fa-f]{1,4}|" +
+                "(?:[0-9A-Fa-f]{1,4}:){1,5}(?::[0-9A-Fa-f]{1,4}){1,2}|" +
+                "(?:[0-9A-Fa-f]{1,4}:){1,4}(?::[0-9A-Fa-f]{1,4}){1,3}|" +
+                "(?:[0-9A-Fa-f]{1,4}:){1,3}(?::[0-9A-Fa-f]{1,4}){1,4}|" +
+                "(?:[0-9A-Fa-f]{1,4}:){1,2}(?::[0-9A-Fa-f]{1,4}){1,5}|" +
+                "[0-9A-Fa-f]{1,4}:(?:(?::[0-9A-Fa-f]{1,4}){1,6})|" +
+                ":(?::[0-9A-Fa-f]{1,4}){1,7}",
+            ipv6 = "(?<![\\w:])(?:" + ipv6Full + "|" + ipv6Compressed + ")(?![\\dA-Fa-f:])(?!\\.\\d)";
         let ips  = "";
 
         if (includeIpv4 && includeIpv6) {
