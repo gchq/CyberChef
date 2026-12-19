@@ -188,12 +188,10 @@ function loadRecipe(browser, opName, input, args) {
  */
 function expectOutput(browser, expected, waitNotNull=false, waitWindow=5000) {
     if (waitNotNull && expected !== "") {
-        browser.waitUntil(async function() {
-            const output = await this.execute(function() {
-                return window.app.manager.output.outputEditorView.state.doc.toString();
-            });
-            return expected instanceof RegExp ? expected.test(output) : output === expected;
-        }, waitWindow);
+        browser.expectPageValue(() => {
+            return window.app.manager.output.outputEditorView.state.doc.toString();
+        }, expected, waitWindow);
+        return;
     }
 
     browser.execute(expected => {
@@ -214,22 +212,9 @@ function expectOutput(browser, expected, waitNotNull=false, waitWindow=5000) {
  * @param {string|RegExp} expected - The expected input value
  */
 function expectInput(browser, expected) {
-    browser.waitUntil(async function() {
-        const input = await this.execute(function() {
-            return window.app.manager.input.inputEditorView.state.doc.toString();
-        });
-        return expected instanceof RegExp ? expected.test(input) : input === expected;
-    }, 5000);
-
-    browser.execute(expected => {
+    browser.expectPageValue(() => {
         return window.app.manager.input.inputEditorView.state.doc.toString();
-    }, [expected], function({value}) {
-        if (expected instanceof RegExp) {
-            browser.expect(value).match(expected);
-        } else {
-            browser.expect(value).to.be.equal(expected);
-        }
-    });
+    }, expected);
 }
 
 /** @function

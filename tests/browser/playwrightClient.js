@@ -499,6 +499,17 @@ class PlaywrightClient {
         return this._actions(callback);
     }
 
+    expectPageValue(fn, expected, timeout=5000) {
+        return this._enqueue(async () => {
+            const actual = () => this._evaluate(fn);
+            if (isRegex(expected)) {
+                await expect.poll(actual, {timeout}).toMatch(expected);
+            } else {
+                await expect.poll(actual, {timeout}).toBe(expected);
+            }
+        });
+    }
+
     waitUntil(callback, timeout=5000) {
         return this._enqueue(async () => {
             const end = Date.now() + timeout;
