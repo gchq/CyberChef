@@ -48,12 +48,12 @@
     "@codemirror/search": "^6.7.3",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
+    "@playwright/test": "^1.58.2",
     "@puppeteer/browsers": "3.3.2",
     "autoprefixer": "^10.7.1",
     "babel-loader": "^10.1.1",
     "babel-plugin-polyfill-corejs3": "^1.0.0",
     "base64-loader": "^1.0.0",
-    "chromedriver": "152.0.3",
     "cli-progress": "^3.12.0",
     "colors": "^1.4.0",
     "compression-webpack-plugin": "^12.0.0",
@@ -80,7 +80,6 @@
     "imports-loader": "^5.0.0",
     "mini-css-extract-plugin": "2.10.2",
     "modify-source-webpack-plugin": "^4.1.0",
-    "nightwatch": "^3.16.0",
     "postcss": "^8.5.34",
     "postcss-css-variables": "^0.19.0",
     "postcss-import": "^16.2.0",
@@ -199,16 +198,11 @@
     "grunt-chmod": {
       "shelljs": "^0.10.0"
     },
-    "nightwatch": {
-      "mocha": "^12.0.3"
-    },
     "html-webpack-plugin": {
       "css-select" : "^7.0.0"
     }
   },
   "allowScripts": {
-    "@nightwatch/nightwatch-inspector@1.0.1": true,
-    "chromedriver@152.0.3": true,
     "core-js": false,
     "core-js-pure": false,
     "fsevents": false,
@@ -222,7 +216,7 @@
     "test": "npx grunt configTests && node --no-warnings --no-deprecation --openssl-legacy-provider tests/node/index.mjs && node --no-warnings --no-deprecation --openssl-legacy-provider --trace-uncaught tests/operations/index.mjs",
     "testnodeconsumer": "npx grunt testnodeconsumer",
     "testui": "npx grunt testui",
-    "testuidev": "npx nightwatch --env=dev",
+    "testuidev": "npx playwright test --config tests/browser/playwright.config.js --project=dev",
     "lint": "npx grunt lint",
     "lint:grammar": "cspell ./src",
     "postinstall": "npx grunt exec:fixCryptoApiImports",

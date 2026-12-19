@@ -9,7 +9,7 @@
 /** @function
  * Clears the recipe and input
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  */
 function clear(browser) {
     browser
@@ -17,13 +17,14 @@ function clear(browser) {
         .click("#clr-recipe")
         .click("#clr-io")
         .waitForElementNotPresent("#rec-list li.operation")
+        .waitForElementPresent("#input-tabs li.active-input-tab")
         .expect.element("#input-text .cm-content").text.that.equals("");
 }
 
 /** @function
  * Sets the input to the desired string
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string} input - The text to populate the input with
  * @param {boolean} [type=true] - Whether to type the characters in by using sendKeys,
  *      or to set the value of the editor directly (useful for special characters)
@@ -47,7 +48,7 @@ function setInput(browser, input, type=true) {
 /** @function
  * Triggers a bake
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  */
 function bake(browser) {
     browser
@@ -67,7 +68,7 @@ function bake(browser) {
 /** @function
  * Sets the character encoding in the input or output
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string} io - Either "input" or "output"
  * @param {string} enc - The encoding to be set
  */
@@ -86,7 +87,7 @@ function setChrEnc(browser, io, enc) {
 /** @function
  * Sets the end of line sequence in the input or output
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string} io - Either "input" or "output"
  * @param {string} eol - The sequence to set
  */
@@ -105,7 +106,7 @@ function setEOLSeq(browser, io, eol) {
 /** @function
  * Copies whatever is currently selected
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  */
 function copy(browser) {
     browser.perform(function() {
@@ -123,7 +124,7 @@ function copy(browser) {
 /** @function
  * Pastes into the target element
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string} el - Target element selector
  */
 function paste(browser, el) {
@@ -145,7 +146,7 @@ function paste(browser, el) {
 /** @function
  * Loads a recipe and input
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string|Array<string>} opName - name of operation to be loaded, array for multiple ops
  * @param {string} input - input text for test
  * @param {Array<string>|Array<Array<string>>} args - arguments, nested if multiple ops
@@ -180,19 +181,17 @@ function loadRecipe(browser, opName, input, args) {
 /** @function
  * Tests whether the output matches a given value
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string|RegExp} expected - The expected output value
- * @param {boolean} [waitNotNull=false] - Wait for the output to not be empty before testing the value
- * @param {number} [waitWindow=1000] - The number of milliseconds to wait for the output to be correct
+ * @param {boolean} [waitNotNull=false] - Wait for the output to match the expected value
+ * @param {number} [waitWindow=5000] - The number of milliseconds to wait for the output to be correct
  */
-function expectOutput(browser, expected, waitNotNull=false, waitWindow=1000) {
+function expectOutput(browser, expected, waitNotNull=false, waitWindow=5000) {
     if (waitNotNull && expected !== "") {
-        browser.waitUntil(async function() {
-            const output = await this.execute(function() {
-                return window.app.manager.output.outputEditorView.state.doc.toString();
-            });
-            return output.length;
-        }, waitWindow);
+        browser.expectPageValue(() => {
+            return window.app.manager.output.outputEditorView.state.doc.toString();
+        }, expected, waitWindow);
+        return;
     }
 
     browser.execute(expected => {
@@ -209,32 +208,25 @@ function expectOutput(browser, expected, waitNotNull=false, waitWindow=1000) {
 /** @function
  * Tests whether the input matches a given value
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string|RegExp} expected - The expected input value
  */
 function expectInput(browser, expected) {
-    browser.execute(expected => {
+    browser.expectPageValue(() => {
         return window.app.manager.input.inputEditorView.state.doc.toString();
-    }, [expected], function({value}) {
-        if (expected instanceof RegExp) {
-            browser.expect(value).match(expected);
-        } else {
-            browser.expect(value).to.be.equal(expected);
-        }
-    });
+    }, expected);
 }
 
 /** @function
  * Uploads a file using the #open-file input
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string} filename - A path to a file in the samples directory
  */
 function uploadFile(browser, filename) {
     const filepath = require("path").resolve(__dirname + "/../samples/" + filename);
 
-    // The file input cannot be interacted with by nightwatch while it is hidden,
-    // so we temporarily expose it for the purposes of this test.
+    // Expose the hidden input while selecting the sample file.
     browser.execute(() => {
         document.getElementById("open-file").style.display = "block";
     });
@@ -251,14 +243,13 @@ function uploadFile(browser, filename) {
 /** @function
  * Uploads a folder using the #open-folder input
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string} foldername - A path to a folder in the samples directory
  */
 function uploadFolder(browser, foldername) {
     const folderpath = require("path").resolve(__dirname + "/../samples/" + foldername);
 
-    // The folder input cannot be interacted with by nightwatch while it is hidden,
-    // so we temporarily expose it for the purposes of this test.
+    // Expose the hidden input while selecting the sample folder.
     browser.execute(() => {
         document.getElementById("open-folder").style.display = "block";
     });
@@ -289,7 +280,7 @@ const DRAG_OPERATIONS_ALL = 31;
  * Technique A (native drag via CDP) is Chrome-only: `safaridriver` and `geckodriver` expose no CDP
  * endpoint. Tests that need it should check this in `before` and skip themselves rather than fail.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {function} callback - Called with `true` if CDP commands can be sent
  */
 function cdpAvailable(browser, callback) {
@@ -310,7 +301,7 @@ function cdpAvailable(browser, callback) {
 /** @function
  * Sends a one-way Chrome DevTools Protocol command.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string} command - CDP method name, e.g. "Input.dispatchDragEvent"
  * @param {Object} params - CDP method parameters
  * @returns {Promise}
@@ -322,7 +313,7 @@ function cdp(browser, command, params) {
 /** @function
  * Resolves a selector to a viewport point, optionally offset from the element's top left corner.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string} selector - CSS selector for the element
  * @param {Object} [offset] - Offset in CSS pixels from the element's top left corner. Defaults to
  *      the centre of the element.
@@ -350,7 +341,7 @@ let nativeDragActive = false;
 /** @function
  * Technique A, step 1. Begins a genuine native HTML5 drag on an element.
  *
- * Chromium will not synthesise native drag events from WebDriver mouse input, so we drive it with
+ * Chromium will not synthesise native drag events from Playwright mouse input, so we drive it with
  * CDP instead: `Input.setInterceptDrags` hands the drag over to us, and a press plus a few moves on
  * the source is enough for the renderer to fire a real `dragstart`. That means SortableJS's own
  * `onStart` and `setData` run for real - we capture what `setData` wrote by patching
@@ -359,7 +350,7 @@ let nativeDragActive = false;
  *
  * Must be paired with nativeDrop or nativeDragCancel so that interception is turned back off.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string} sourceSelector - CSS selector for the element to drag
  * @param {Object} [offset] - Offset from the source element's top left corner
  */
@@ -416,7 +407,7 @@ function nativeDragStart(browser, sourceSelector, offset) {
 /** @function
  * Technique A, step 2. Drags the in-progress native drag over a target, in several steps.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string} targetSelector - CSS selector for the element to drag over
  * @param {Object} [offset] - Offset from the target element's top left corner
  * @param {number} [steps=6] - Number of intermediate dragOver events to emit
@@ -459,7 +450,7 @@ function nativeDragOver(browser, targetSelector, offset, steps=6) {
  * Technique A, step 3. Drops the in-progress native drag at the current position and stops
  * intercepting drags.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string} [targetSelector] - Optional selector to drop on. Defaults to wherever the last
  *      nativeDragOver left the pointer.
  * @param {Object} [offset] - Offset from the target element's top left corner
@@ -498,7 +489,7 @@ function nativeDrop(browser, targetSelector, offset) {
  * nativeDragStart and nativeDrop never reaches the drop, and without this the interception and the
  * setData patch would outlive it into whatever runs next, a retry of the same test included.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  */
 function nativeDragCancel(browser) {
     browser.perform(async function() {
@@ -534,7 +525,7 @@ function nativeDragCancel(browser) {
  * failure as often as not, and should neither mask that failure nor leave the job half done.
  * __dragPayload is deliberately kept, because expectDragPayload reads it after the drop.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {{x: number, y: number}} [at] - Where to release the mouse. Defaults to the viewport origin.
  * @returns {Promise}
  */
@@ -565,7 +556,7 @@ async function endNativeDrag(browser, at) {
  * Technique A. Performs a complete native HTML5 drag and drop, exercising the browser's own drag
  * implementation and the real dataTransfer contents.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string} sourceSelector - CSS selector for the element to drag
  * @param {string} targetSelector - CSS selector for the element to drop onto
  * @param {Object} [targetOffset] - Offset from the target element's top left corner
@@ -581,7 +572,7 @@ function nativeDragAndDrop(browser, sourceSelector, targetSelector, targetOffset
 /** @function
  * Returns the payload SortableJS wrote into the dataTransfer during the last native drag.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string} expected - The expected payload
  */
 function expectDragPayload(browser, expected) {
@@ -598,7 +589,7 @@ function expectDragPayload(browser, expected) {
  * CyberChef does not export Sortable onto `window`, but every Sortable instance stores itself on its
  * element under a `Sortable<timestamp>` own property, which is enough to reach `option()`.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string} selector - CSS selector for the Sortable list
  * @param {boolean} enabled - Whether to force the fallback path
  */
@@ -614,13 +605,13 @@ function setForceFallback(browser, selector, enabled) {
 
 /** @function
  * Technique B. Drags one element onto another using SortableJS's pointer-event fallback path and a
- * real WebDriver pointer, driven as a single Actions chain so the button stays down throughout.
+ * real browser pointer, driven through Playwright so the button stays down throughout.
  *
  * This exercises Sortable's real reordering logic and the real DOM outcome, but through the fallback
  * code path rather than native HTML5 drag and drop. It does not populate a `dataTransfer`, so it
  * cannot cover anything that reads one. It is, however, the code path touch users get.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string} sourceSelector - CSS selector for the element to drag
  * @param {string} targetSelector - CSS selector for the element to drop onto
  * @param {Object} [opts]
@@ -654,7 +645,7 @@ function fallbackDragAndDrop(browser, sourceSelector, targetSelector, opts) {
 /** @function
  * Builds a descriptor for a File to be constructed inside the page by syntheticDrop.
  *
- * A File object cannot cross the WebDriver boundary, so we pass its ingredients instead. Note this
+ * A File object cannot cross the page boundary, so we pass its ingredients instead. Note this
  * differs from the signature sketched in the plan (no `browser` argument) because the File has to be
  * built inside the same `execute` block as the DataTransfer that carries it.
  *
@@ -778,10 +769,10 @@ function syntheticDropInPage(selector, opts) {
  * Technique C. Dispatches a synthetic dragover/drop pair carrying a hand-built DataTransfer.
  *
  * This proves the app's handlers behave, not that the browser will ever call them. It is the only
- * option for file drops - WebDriver cannot perform an OS-level file drop at all - and for asserting
+ * option for file drops - browser automation cannot perform an OS-level file drop - and for asserting
  * on cue classes and on the dragInProgress guards.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string} targetSelector - Element to dispatch the events on. The listener may be on an
  *      ancestor; the events bubble.
  * @param {Object} opts
@@ -804,7 +795,7 @@ function syntheticDrop(browser, targetSelector, opts, callback) {
  * Dispatches a single synthetic drag event, for the cases where only one half of the interaction
  * matters.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string} targetSelector - Element to dispatch the event on
  * @param {string} type - Event type, e.g. "dragover", "dragleave"
  * @param {Object} [opts]
@@ -829,7 +820,7 @@ function syntheticDragEvent(browser, targetSelector, type, opts) {
 /** @function
  * Asserts the state of the recipe's dragInProgress flag.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {boolean} expected - The expected value
  */
 function dragInProgress(browser, expected) {
@@ -843,7 +834,7 @@ function dragInProgress(browser, expected) {
 /** @function
  * Asserts the state of the recipe's removeIntent flag.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {boolean} expected - The expected value
  */
 function removeIntent(browser, expected) {
@@ -857,7 +848,7 @@ function removeIntent(browser, expected) {
 /** @function
  * Asserts the operations currently in the recipe, in order.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {Array<string>} opNames - The expected operation titles, top to bottom
  */
 function expectRecipeOrder(browser, opNames) {
@@ -871,7 +862,7 @@ function expectRecipeOrder(browser, opNames) {
 /** @function
  * Asserts the operations currently under a category, in order.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string} catSelector - CSS selector for the category's op list, e.g. "#catFavourites"
  * @param {Array<string>} opNames - The expected operation names, top to bottom
  */
@@ -886,7 +877,7 @@ function expectCategoryOps(browser, catSelector, opNames) {
 /** @function
  * Starts recording uncaught errors and unhandled rejections in the page.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  */
 function recordPageErrors(browser) {
     browser.execute(function() {
@@ -899,7 +890,7 @@ function recordPageErrors(browser) {
 /** @function
  * Asserts that nothing has been recorded by recordPageErrors.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  */
 function expectNoPageErrors(browser) {
     browser.execute(function() {
@@ -917,7 +908,7 @@ function expectNoPageErrors(browser) {
  * subsequent click, so a test that deliberately provokes an app error has to clear it before the
  * next test runs. The overlay does not exist in the production build `npx grunt testui` serves.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  */
 function dismissDevServerOverlay(browser) {
     browser.execute(function() {

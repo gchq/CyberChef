@@ -5,14 +5,14 @@
  * Three techniques are used, and each test says which one it is:
  *
  *   A - a genuine native HTML5 drag, driven through the Chrome DevTools Protocol. Chromium will not
- *       synthesise native drag events from WebDriver mouse input, so `Input.setInterceptDrags` plus
+ *       synthesise native drag events from Playwright mouse input, so `Input.setInterceptDrags` plus
  *       `Input.dispatchDragEvent` is the only way to reach the real path, dataTransfer included.
  *       Chrome only: there is no CDP in safaridriver or geckodriver, so these tests skip themselves
  *       when it is unavailable.
- *   B - SortableJS's pointer-event fallback mode plus the WebDriver Actions API. Real pointer input
+ *   B - SortableJS's pointer-event fallback mode plus Playwright mouse input. Real pointer input
  *       and real Sortable logic, but through the fallback code path and with no dataTransfer.
  *   C - synthetic DragEvents carrying a hand-built DataTransfer. Proves the app's handlers behave,
- *       not that the browser will ever call them. The only option for file drops, since WebDriver
+ *       not that the browser will ever call them. The only option for file drops, since browser automation
  *       cannot perform an OS-level file drop at all.
  *
  * @author n1474335 [n1474335@gmail.com]
@@ -42,7 +42,7 @@ function skipNative(name) {
 /**
  * Clears the recipe and waits for it to empty.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  */
 function clearRecipe(browser) {
     browser
@@ -56,7 +56,7 @@ function clearRecipe(browser) {
  * Puts an operation into the search results, which is itself a Sortable seed list, so that a single
  * predictable stub can be dragged from a known position.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string} opName - The operation to search for
  */
 function searchFor(browser, opName) {
@@ -427,7 +427,7 @@ module.exports = {
     },
 
     /**
-     * T9 (Technique C). File drops cannot be performed by WebDriver at all, so the DataTransfer is
+     * T9 (Technique C). File drops cannot be performed by browser automation, so the DataTransfer is
      * hand-built. This proves textArgDrop reads the file and fires a statechange; it does not prove
      * that a real OS drag reaches the handler.
      */
@@ -446,7 +446,7 @@ module.exports = {
             browser.expect(observed.cueAfterDrop).to.equal(false);
         });
 
-        // FileReader is asynchronous, so the value arrives after the drop returns. Nightwatch's
+        // FileReader is asynchronous, so the value arrives after the drop returns. The test runner's
         // expect assertions poll, so this waits rather than checking once.
         browser.expect.element("#rec-list li.operation textarea.arg").to.have.value.that.equals("mysecret");
 
@@ -611,7 +611,7 @@ module.exports = {
     },
 
     /**
-     * T14 (Technique C). The mirror of the existing text-argument guard in 00_nightwatch.js, for
+     * T14 (Technique C). The mirror of the existing text-argument guard in 00_app.js, for
      * InputWaiter: an operation being dragged must not look like a file drop to the input.
      */
     "Dragging an operation over the input is ignored": browser => {

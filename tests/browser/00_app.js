@@ -333,7 +333,7 @@ module.exports = {
 
         // Add op to recipe
         /* mouseButtonUp drops wherever the actual cursor is, not necessarily in the right place,
-        so we can't test Sortable.js properly using Nightwatch. html-dnd doesn't work either.
+        so we can't test Sortable.js properly using browser automation. html-dnd doesn't work either.
         Instead of relying on drag and drop, we double click on the op to load it. */
         browser
             .getLocationInView(genUUID)

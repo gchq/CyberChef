@@ -1,5 +1,10 @@
 name: 'Setup Chrome'
-description: 'Installs a pinned version of Chrome and links it for chromedriver'
+description: 'Installs a pinned version of Chrome for browser tests'
+
+outputs:
+  chrome-path:
+    description: 'Path to the installed Chrome executable'
+    value: ${{ steps.setup-chrome.outputs.chrome-path }}
 
 inputs:
   chrome-version:
@@ -11,14 +16,14 @@ runs:
   using: 'composite'
   steps:
     - name: Setup Chrome
+      id: setup-chrome
       shell: bash
       run: |
         rm -rf chrome/
-        rm -rf node_modules/chromedriver/lib/chromedriver/chrome
         npx @puppeteer/browsers install chrome@${{ inputs.chrome-version }}
         chromepath=$(find "$(pwd)"/chrome/* -name chrome -print -quit)
         if [ -z "$chromepath" ]; then
           echo "Chrome binary not found after install under $(pwd)/chrome" >&2
           exit 1
         fi
-        ln -s "$chromepath" node_modules/chromedriver/lib/chromedriver/chrome
+        echo "chrome-path=$chromepath" >> "$GITHUB_OUTPUT"

@@ -167,6 +167,20 @@ module.exports = {
         browser.expect.element("#output-text .cm-status-bar .eol-value").text.to.equal("LF");
     },
 
+    "Setting input waits for the new input tab": browser => {
+        browser.execute(function() {
+            const input = window.app.manager.input;
+            const addInput = input.addInput;
+            input.addInput = function(...args) {
+                setTimeout(() => addInput.apply(input, args), 600);
+            };
+        });
+
+        utils.setInput(browser, "test input", false);
+        utils.bake(browser);
+        utils.expectOutput(browser, "test input", true);
+    },
+
     "Autobaking the latest input": browser => {
         // Use the sleep recipe to simulate a long running task
         utils.loadRecipe(browser, "Sleep", "input", [2000]);
@@ -440,7 +454,7 @@ module.exports = {
             .waitForElementVisible("#snackbar-container .snackbar-content", 5000)
             .expect.element("#snackbar-container .snackbar-content").text.to.equal("Output character encoding has been detected and changed to UTF-8");
 
-        utils.expectOutput(browser, CHINESE_CHARS);
+        utils.expectOutput(browser, CHINESE_CHARS, true);
 
         /* Change the output encoding manually to test for URL presence */
         utils.setChrEnc(browser, "output", "UTF-8");
@@ -471,23 +485,23 @@ module.exports = {
         utils.setChrEnc(browser, "input", "UTF-8");
         utils.setChrEnc(browser, "output", "UTF-16LE");
         utils.bake(browser);
-        utils.expectOutput(browser, "\uB8E4\uE88D\u81A6\u81E6\uE690\u8C85\u80E3");
+        utils.expectOutput(browser, "\uB8E4\uE88D\u81A6\u81E6\uE690\u8C85\u80E3", true);
 
         utils.setChrEnc(browser, "output", "Simplified Chinese GBK");
         utils.bake(browser);
-        utils.expectOutput(browser, "\u6D93\u5D88\uFDFF\u93AD\u612D\u53A1\u9286\u0000");
+        utils.expectOutput(browser, "\u6D93\u5D88\uFDFF\u93AD\u612D\u53A1\u9286\u0000", true);
 
         utils.setChrEnc(browser, "input", "UTF-7");
         utils.bake(browser);
-        utils.expectOutput(browser, "+Tg0-+iYE-+YFA-+YUw-");
+        utils.expectOutput(browser, "+Tg0-+iYE-+YFA-+YUw-", true);
 
         utils.setChrEnc(browser, "input", "Traditional Chinese Big5");
         utils.bake(browser);
-        utils.expectOutput(browser, "\u3043\u74B6\uFDFF\u7A3A\uFDFF");
+        utils.expectOutput(browser, "\u3043\u74B6\uFDFF\u7A3A\uFDFF", true);
 
         utils.setChrEnc(browser, "output", "Windows-1251 Cyrillic");
         utils.bake(browser);
-        utils.expectOutput(browser, "\u00A4\u0408\u00ADn\u00AE\u0408\u00B7W\u040EC");
+        utils.expectOutput(browser, "\u00A4\u0408\u00ADn\u00AE\u0408\u00B7W\u040EC", true);
     },
 
     "Line endings": browser => {

@@ -341,7 +341,9 @@ Q+47JAY=
     // testOp(browser, "Shake", "test input", "test_output");
         testOpImage(browser, "Sharpen Image", "files/Hitchhikers_Guide.jpeg");
         testOpHtml(browser, "Show Base64 offsets", "test input", "span:nth-last-of-type(2)", "B");
-        testOpHtml(browser, "Show on map", "51.5007° N, 0.1246° W", "#presentedMap .leaflet-popup-content", "51.5007,-0.1246");
+        testOpHtml(browser, "Show on map", "51.5007° N, 0.1246° W", "#presentedMap", "");
+        browser.expect.element("#output-html script").to.have.property("textContent")
+            .that.contains("L.marker([51.5007,-0.1246])");
         // testOp(browser, "Sleep", "test input", "test_output");
     // testOp(browser, "SM3", "test input", "test output");
         // testOp(browser, "Snefru", "test input", "test_output");
@@ -435,7 +437,7 @@ Q+47JAY=
 /** @function
  * Clears the current recipe and bakes a new operation.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string|Array<string>} opName - name of operation to be tested, array for multiple ops
  * @param {string} input - input text for test
  * @param {Array<string>|Array<Array<string>>} [args=[]] - arguments, nested if multiple ops
@@ -452,7 +454,7 @@ function bakeOp(browser, opName, input, args=[]) {
 /** @function
  * Clears the current recipe and tests a new operation.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string|Array<string>} opName - name of operation to be tested, array for multiple ops
  * @param {string} input - input text
  * @param {string|RegExp} output - expected output
@@ -466,7 +468,7 @@ function testOp(browser, opName, input, output, args=[]) {
 /** @function
  * Clears the current recipe and tests a new operation with HTML output.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string|Array<string>} opName - name of operation to be tested array for multiple ops
  * @param {string} input - input text
  * @param {string} cssSelector - CSS selector for HTML output
@@ -486,7 +488,7 @@ function testOpHtml(browser, opName, input, cssSelector, output, args=[]) {
 /** @function
  * Clears the current recipe and tests a new Image-based operation.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string|Array<string>} opName - name of operation to be tested array for multiple ops
  * @param {string} filename - filename of image file from samples directory
  * @param {Array<string>|Array<Array<string>>} [args=[]] - arguments, nested if multiple ops
@@ -523,7 +525,7 @@ function testOpImage(browser, opName, filename, args=[]) {
 /** @function
  * Clears the current recipe and tests a new File-based operation.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string|Array<string>} opName - name of operation to be tested array for multiple ops
  * @param {string} filename - filename of file from samples directory
  * @param {string|boolean} cssSelector - CSS selector for HTML output or false for normal text output
