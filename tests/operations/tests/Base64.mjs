@@ -127,4 +127,70 @@ TestRegister.addTests([
             },
         ],
     },
+    {
+        name: "Show Base64 offsets: tooltips, input length 3n",
+        input: "Test12",
+        expectedMatch: /Offset 0: .*title='Test12'>VGVzdDEy<[^]*Offset 1: .*title='est1'>Rlc3QxM<[^]*Offset 2: .*title='est1'>UZXN0MT</,
+        recipeConfig: [
+            {
+                op: "Show Base64 offsets",
+                args: ["A-Za-z0-9+/=", true, "Raw"],
+            },
+        ],
+    },
+    {
+        name: "Show Base64 offsets: tooltips, input length 3n+1",
+        input: "Test123",
+        expectedMatch: /Offset 0: .*title='Test12'>VGVzdDEyM<[^]*Offset 1: .*title='est12'>Rlc3QxMj<[^]*Offset 2: .*title='est123'>UZXN0MTIz</,
+        recipeConfig: [
+            {
+                op: "Show Base64 offsets",
+                args: ["A-Za-z0-9+/=", true, "Raw"],
+            },
+        ],
+    },
+    {
+        name: "Show Base64 offsets: tooltips, input length 3n+2",
+        input: "Test1234",
+        expectedMatch: /Offset 0: .*title='Test123'>VGVzdDEyMz<[^]*Offset 1: .*title='est1234'>Rlc3QxMjM0<[^]*Offset 2: .*title='est123'>UZXN0MTIzN</,
+        recipeConfig: [
+            {
+                op: "Show Base64 offsets",
+                args: ["A-Za-z0-9+/=", true, "Raw"],
+            },
+        ],
+    },
+    {
+        name: "Show Base64 offsets: tooltips, Base64 input",
+        input: "VGVzdDEyMw==",
+        expectedMatch: /Offset 0: .*title='Test12'>VGVzdDEyM<[^]*Offset 1: .*title='est12'>Rlc3QxMj<[^]*Offset 2: .*title='est123'>UZXN0MTIz</,
+        recipeConfig: [
+            {
+                op: "Show Base64 offsets",
+                args: ["A-Za-z0-9+/=", true, "Base64"],
+            },
+        ],
+    },
+    {
+        name: "Show Base64 offsets: tooltips, single byte input",
+        input: "A",
+        expectedMatch: /Offset 0: .*title=''>Q<[^]*Offset 1: .*title=''><[^]*Offset 2: .*title=''>B</,
+        recipeConfig: [
+            {
+                op: "Show Base64 offsets",
+                args: ["A-Za-z0-9+/=", true, "Raw"],
+            },
+        ],
+    },
+    {
+        name: "Show Base64 offsets: tooltips, escapes HTML",
+        input: "<b>&lt;",
+        expectedMatch: /Offset 0: .*title='&lt;b&gt;&amp;lt'>PGI\+Jmx0O<[^]*Offset 1: .*title='b&gt;&amp;lt'>xiPiZsdD<[^]*Offset 2: .*title='b&gt;&amp;lt;'>8Yj4mbHQ7</,
+        recipeConfig: [
+            {
+                op: "Show Base64 offsets",
+                args: ["A-Za-z0-9+/=", true, "Raw"],
+            },
+        ],
+    },
 ]);
