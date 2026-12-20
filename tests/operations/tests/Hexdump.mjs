@@ -280,4 +280,60 @@ TestRegister.addTests([
             }
         ],
     },
+    {
+        name: "From Hexdump: Linux hexdump, repeated lines",
+        input: `00000000  41 41 41 41 41 41 41 41  41 41 41 41 41 41 41 41  |AAAAAAAAAAAAAAAA|
+*
+00000030  42 43                                             |BC|
+00000032`,
+        expectedOutput: "A".repeat(48) + "BC",
+        recipeConfig: [
+            {
+                op: "From Hexdump",
+                args: []
+            }
+        ],
+    },
+    {
+        name: "From Hexdump: Linux hexdump, repeated lines at the end",
+        input: `00000000  41 41 41 41 41 41 41 41  41 41 41 41 41 41 41 41  |AAAAAAAAAAAAAAAA|
+*
+00000040`,
+        expectedOutput: "A".repeat(64),
+        recipeConfig: [
+            {
+                op: "From Hexdump",
+                args: []
+            }
+        ],
+    },
+    {
+        name: "From Hexdump: Linux hexdump, repeated null lines",
+        input: `00000000  48 65 6c 6c 6f 2c 20 57  6f 72 6c 64 21 21 21 21  |Hello, World!!!!|
+00000010  00 00 00 00 00 00 00 00  00 00 00 00 00 00 00 00  |................|
+*
+00000050  65 6e 64                                          |end|
+00000053`,
+        expectedOutput: "Hello, World!!!!" + "\x00".repeat(64) + "end",
+        recipeConfig: [
+            {
+                op: "From Hexdump",
+                args: []
+            }
+        ],
+    },
+    {
+        name: "From Hexdump: xxd -a, skipped null lines",
+        input: `00000000: 4865 6c6c 6f2c 2057 6f72 6c64 2121 2121  Hello, World!!!!
+00000010: 0000 0000 0000 0000 0000 0000 0000 0000  ................
+*
+00000050: 656e 64                                  end`,
+        expectedOutput: "Hello, World!!!!" + "\x00".repeat(64) + "end",
+        recipeConfig: [
+            {
+                op: "From Hexdump",
+                args: []
+            }
+        ],
+    },
 ]);
