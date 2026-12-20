@@ -10,6 +10,28 @@ import { isWorkerEnvironment } from "../Utils.mjs";
 
 
 /**
+ * Appends copies of a hexdump line for each line that a "*" marker stood for, up to the
+ * offset of the next line.
+ *
+ * @param {byteArray} output
+ * @param {Object} previous - The line before the marker
+ * @param {number|null} previous.offset
+ * @param {byteArray} previous.bytes
+ * @param {number} nextOffset
+ */
+function repeatLine(output, previous, nextOffset) {
+    const length = previous.bytes.length;
+    if (previous.offset === null || length === 0) return;
+
+    for (let pos = previous.offset + length; pos + length <= nextOffset; pos += length) {
+        for (let i = 0; i < length; i++) {
+            output.push(previous.bytes[i]);
+        }
+    }
+}
+
+
+/**
  * From Hexdump operation
  */
 class FromHexdump extends Operation {
@@ -44,14 +66,27 @@ class FromHexdump extends Operation {
      */
     run(input, args) {
         const output = [],
-            regex = /^\s*(?:[\dA-F]{4,16}h?:?)?[ \t]+((?:[\dA-F]{2} ){1,8}(?:[ \t]|[\dA-F]{2}-)(?:[\dA-F]{2} ){1,8}|(?:[\dA-F]{4} )+(?:[\dA-F]{2})?|(?:[\dA-F]{2} )*[\dA-F]{2})/igm;
-        let block, line;
+            regex = /^\s*(?:([\dA-F]{4,16})h?:?)?[ \t]+((?:[\dA-F]{2} ){1,8}(?:[ \t]|[\dA-F]{2}-)(?:[\dA-F]{2} ){1,8}|(?:[\dA-F]{4} )+(?:[\dA-F]{2})?|(?:[\dA-F]{2} )*[\dA-F]{2})/igm,
+            // hexdump -C and xxd -a replace repeated lines with a line holding only "*"
+            repeatMarker = /^[ \t]*\*[ \t]*$/m;
+        let block, line, previous = null;
 
         while ((block = regex.exec(input))) {
-            line = fromHex(block[1].replace(/-/g, " "));
+            line = fromHex(block[2].replace(/-/g, " "));
+            const offset = block[1] === undefined ? null : parseInt(block[1], 16);
+            if (previous !== null && offset !== null && repeatMarker.test(input.slice(previous.end, block.index))) {
+                repeatLine(output, previous, offset);
+            }
             for (let i = 0; i < line.length; i++) {
                 output.push(line[i]);
             }
+            previous = {offset: offset, bytes: line, end: regex.lastIndex};
+        }
+
+        // hexdump -C ends with a line holding only the total length, which ends a run of repeats
+        if (previous !== null) {
+            const closingOffset = /^[ \t]*\*[ \t]*\r?\n[ \t]*([\dA-F]{4,16})[ \t]*$/im.exec(input.slice(previous.end));
+            if (closingOffset) repeatLine(output, previous, parseInt(closingOffset[1], 16));
         }
         // Is this a CyberChef hexdump or is it from a different tool?
         const width = input.indexOf("\n");
