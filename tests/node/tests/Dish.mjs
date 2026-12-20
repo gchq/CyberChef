@@ -28,4 +28,22 @@ TestRegister.addApiTests([
         const dish = new Dish({ s: null, e: null, c: null }, Dish.BIG_NUMBER);
         assert.strictEqual(dish.value.toString(), "NaN");
     }),
+
+    it("Dish - clone: should keep BigInt values in a JSON dish", () => {
+        const dish = new Dish({ big: 18446744073709551615n, list: [1n, 2] }, Dish.JSON);
+        const clone = dish.clone();
+        assert.strictEqual(clone.value.big, 18446744073709551615n);
+        assert.deepStrictEqual(clone.value.list, [1n, 2]);
+        assert.notStrictEqual(clone.value, dish.value);
+    }),
+
+    it("Dish - size: should count BigInt values in a JSON dish", () => {
+        const dish = new Dish({ big: 18446744073709551615n }, Dish.JSON);
+        assert.strictEqual(dish.size, '{"big":18446744073709551615}'.length);
+    }),
+
+    it("Dish - get: should write BigInt values in a JSON dish as exact numbers", async () => {
+        const dish = new Dish([18446744073709551615n, -9007199254740993n], Dish.JSON);
+        assert.strictEqual(await dish.get(Dish.STRING), "[\n    18446744073709551615,\n    -9007199254740993\n]");
+    }),
 ]);
