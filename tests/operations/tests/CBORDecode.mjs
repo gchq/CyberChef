@@ -140,5 +140,69 @@ TestRegister.addTests([
                 args: []
             }
         ]
+    },
+    {
+        name: "CBOR Decode: Can decode an unsigned integer above 2^53",
+        input: "1b ff ff ff ff ff ff ff ff",
+        expectedOutput: "18446744073709551615",
+        recipeConfig: [
+            {
+                op: "From Hex",
+                args: []
+            },
+            {
+                op: "CBOR Decode",
+                args: []
+            }
+        ]
+    },
+    {
+        name: "CBOR Decode: Can decode a negative integer below -2^53",
+        input: "3b ff ff ff ff ff ff ff ff",
+        expectedOutput: "-18446744073709551616",
+        recipeConfig: [
+            {
+                op: "From Hex",
+                args: []
+            },
+            {
+                op: "CBOR Decode",
+                args: []
+            }
+        ]
+    },
+    {
+        name: "CBOR Decode: Can decode a bignum",
+        input: "c2 49 01 00 00 00 00 00 00 00 00",
+        expectedOutput: "18446744073709551616",
+        recipeConfig: [
+            {
+                op: "From Hex",
+                args: []
+            },
+            {
+                op: "CBOR Decode",
+                args: []
+            }
+        ]
+    },
+    {
+        name: "CBOR Decode: Can decode large integers nested in a map",
+        input: "a2 61 61 1b 00 20 00 00 00 00 00 00 61 62 01",
+        expectedOutput: "{\"a\":9007199254740992,\"b\":1}",
+        recipeConfig: [
+            {
+                op: "From Hex",
+                args: []
+            },
+            {
+                op: "CBOR Decode",
+                args: []
+            },
+            {
+                op: "JSON Minify",
+                args: []
+            }
+        ]
     }
 ]);
