@@ -13,6 +13,17 @@ All major and minor version changes will be documented in this file. Details of 
 
 ## Details
 
+### [11.8.0] - 2026-12-21
+- Throw TypeError on unknown argument names in Node API [@jtoledo3970] | [#3025]
+- Fix Magic hanging on the From Hexdump check [@w3ni] | [#3009]
+- Rename JWKToPem class to avoid opName collision with PEMToJWK [@jtoledo3970] | [#3022]
+- Move terser from Dev Dependencies to Dependencies [@GCHQDeveloper581] | [#3020]
+- Update some vulnerable packages [@GCHQDeveloper581] | [#3015]
+- chore (deps): bump the patch-updates group across 1 directory with 5 updates  | [#3014]
+- chore (deps): bump the actions-dependencies group with 2 updates  | [#3011]
+- chore (deps): bump the minor-updates group with 3 updates  | [#3012]
+- chore (deps): bump glob from 13.0.7 to 14.0.6  | [#3001]
+
 ### [11.7.0] - 2026-12-07
 - chore (deps): bump cross-spawn from 7.0.6 to 7.1.2  | [#2997]
 - chore (deps): bump websocket-driver from 0.7.5 to 0.8.3  | [#2998]
@@ -917,6 +928,7 @@ Breaking changes:
 ## [4.0.0] - 2016-11-28
 -  Initial open source commit [@n1474335] | [b1d73a72](https://github.com/gchq/CyberChef/commit/b1d73a725dc7ab9fb7eb789296efd2b7e4b08306)
 
+[11.8.0]: https://github.com/gchq/CyberChef/releases/tag/v11.8.0
 [11.7.0]: https://github.com/gchq/CyberChef/releases/tag/v11.7.0
 [11.6.0]: https://github.com/gchq/CyberChef/releases/tag/v11.6.0
 [11.5.0]: https://github.com/gchq/CyberChef/releases/tag/v11.5.0
@@ -1248,6 +1260,8 @@ Breaking changes:
 [@sollie]: https://github.com/sollie
 [@nipunhsud]: https://github.com/nipunhsud
 [@dem0ns]: https://github.com/dem0ns
+[@jtoledo3970]: https://github.com/jtoledo3970
+[@w3ni]: https://github.com/w3ni
 
 
 [8ad18b]: https://github.com/gchq/CyberChef/commit/8ad18bc7db6d9ff184ba3518686293a7685bf7b7
@@ -1769,4 +1783,13 @@ Breaking changes:
 [#2966]: https://github.com/gchq/CyberChef/pull/2966
 [#2958]: https://github.com/gchq/CyberChef/pull/2958
 [#2957]: https://github.com/gchq/CyberChef/pull/2957
+[#3025]: https://github.com/gchq/CyberChef/pull/3025
+[#3009]: https://github.com/gchq/CyberChef/pull/3009
+[#3022]: https://github.com/gchq/CyberChef/pull/3022
+[#3020]: https://github.com/gchq/CyberChef/pull/3020
+[#3015]: https://github.com/gchq/CyberChef/pull/3015
+[#3014]: https://github.com/gchq/CyberChef/pull/3014
+[#3011]: https://github.com/gchq/CyberChef/pull/3011
+[#3012]: https://github.com/gchq/CyberChef/pull/3012
+[#3001]: https://github.com/gchq/CyberChef/pull/3001
 
