@@ -267,6 +267,7 @@ export function _wrap(OpClass) {
 
     // used in chef.help
     wrapped.opName = OpClass.name;
+    wrapped.displayName = opInstance.name;
     wrapped.args = createArgInfo(opInstance);
     // Used in NodeRecipe to check for flowControl ops
     wrapped.flowControl = isFlowControl;

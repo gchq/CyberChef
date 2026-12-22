@@ -15,6 +15,7 @@ import it from "../assertionHandler.mjs";
 import chef from "../../../src/node/index.mjs";
 import { OperationError, ExcludedOperationError } from "../../../src/core/errors/index.mjs";
 import NodeDish from "../../../src/node/NodeDish.mjs";
+import NodeRecipe from "../../../src/node/NodeRecipe.mjs";
 
 import { operations, toBase32, magic } from "../../../src/node/index.mjs";
 import { sanitise } from "../../../src/node/apiUtils.mjs";
@@ -519,6 +520,26 @@ TestRegister.addApiTests([
 
         const jwkByDisplayName = await chef.bake(pem, "PEM to JWK");
         assert.deepStrictEqual(JSON.parse(jwkByDisplayName.toString()), JSON.parse(jwk));
+    }),
+
+    it("Recipe names: should resolve operations by display name and class name", async () => {
+        const operationNames = [
+            ["Pseudo-Random Prime Generator", "GeneratePrime"],
+            ["Public Key from Certificate", "PubKeyFromCert"],
+            ["Public Key from Private Key", "PubKeyFromPrivKey"],
+            ["Text-Integer Conversion", "TextIntegerConverter"],
+            ["XPRESS LZ77+Huffman Decompress", "XPRESSHuffmanDecompress"]
+        ];
+
+        for (const [displayName, className] of operationNames) {
+            const byDisplayName = new NodeRecipe(displayName).opList[0];
+            const byClassName = new NodeRecipe(className).opList[0];
+            assert.strictEqual(typeof byDisplayName, "function");
+            assert.strictEqual(byDisplayName, byClassName);
+        }
+
+        const converted = await chef.bake("65", [{ op: "Text-Integer Conversion", args: ["String"] }]);
+        assert.strictEqual(converted.toString(), "A");
     }),
 
     it("Operation arguments: should throw TypeError for unknown argument name", () => {

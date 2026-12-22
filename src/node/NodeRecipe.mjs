@@ -33,8 +33,10 @@ class NodeRecipe {
     _validateIngredient(ing) {
         // CASE operation name given. Find operation and validate
         if (typeof ing === "string") {
+            const sanitisedIng = sanitise(ing);
             const op = operations.find((op) => {
-                return sanitise(op.opName) === sanitise(ing);
+                return sanitise(op.opName) === sanitisedIng ||
+                    (op.displayName && sanitise(op.displayName) === sanitisedIng);
             });
             if (op) {
                 // Need to validate against case 2
