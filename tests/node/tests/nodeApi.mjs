@@ -648,4 +648,13 @@ TestRegister.addApiTests([
         );
     }),
 
+    it("chef.fuzzyMatch: should return a match when recursion finds a better path", async () => {
+        const result = await chef.fuzzyMatch("the quick brown fox", { search: "quick" });
+
+        assert.strictEqual(
+            result.value,
+            'the <span class="hl1"><b>quick</b></span> brown fox'
+        );
+    }),
+
 ]);
