@@ -11,6 +11,7 @@
  */
 
 import assert from "assert";
+import { execFileSync } from "node:child_process";
 import it from "../assertionHandler.mjs";
 import chef from "../../../src/node/index.mjs";
 import { OperationError, ExcludedOperationError } from "../../../src/core/errors/index.mjs";
@@ -646,6 +647,44 @@ TestRegister.addApiTests([
                 message: 'Duplicate argument "Key" for ADD.'
             }
         );
+    }),
+
+    it("chef.bake: LM Hash works without the OpenSSL legacy provider", () => {
+        const moduleUrl = new URL("../../../src/node/index.mjs", import.meta.url).href;
+        const script = `
+            import chef from ${JSON.stringify(moduleUrl)};
+            try {
+                const lm = await chef.bake("password", "LM Hash");
+                const all = await chef.bake("test", "Generate all hashes");
+                process.stdout.write(JSON.stringify({
+                    lm: lm.toString(),
+                    all: all.toString().match(/^LM Hash:\\s+([0-9A-F]+)$/m)?.[1]
+                }));
+            } catch (error) {
+                process.stderr.write(error?.message || String(error));
+                process.exitCode = 1;
+            }
+        `;
+        const env = {...process.env};
+        if (env.NODE_OPTIONS) {
+            env.NODE_OPTIONS = env.NODE_OPTIONS.replaceAll("--openssl-legacy-provider", "");
+        }
+
+        const output = execFileSync(process.execPath, [
+            "--no-warnings",
+            "--no-deprecation",
+            "--input-type=module",
+            "-e",
+            script
+        ], {
+            encoding: "utf8",
+            env
+        });
+
+        assert.deepStrictEqual(JSON.parse(output), {
+            lm: "E52CAC67419A9A224A3B108F3FA6CB6D",
+            all: "01FC5A6BE7BC6929AAD3B435B51404EE"
+        });
     }),
 
 ]);
