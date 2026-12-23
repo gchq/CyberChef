@@ -6,6 +6,7 @@
 
 import Operation from "../Operation.mjs";
 import OperationError from "../errors/OperationError.mjs";
+import Utils from "../Utils.mjs";
 
 /**
  * PHP Deserialize operation
@@ -20,10 +21,10 @@ class PHPDeserialize extends Operation {
 
         this.name = "PHP Deserialize";
         this.module = "Default";
-        this.description = "Deserializes PHP serialized data, outputting keyed arrays as JSON.<br><br>This function does not support <code>object</code> tags.<br><br>Example:<br><code>a:2:{s:1:&quot;a&quot;;i:10;i:0;a:1:{s:2:&quot;ab&quot;;b:1;}}</code><br>becomes<br><code>{&quot;a&quot;: 10,0: {&quot;ab&quot;: true}}</code><br><br><u>Output valid JSON:</u> JSON doesn't support integers as keys, whereas PHP serialization does. Enabling this will cast these integers to strings. This will also escape backslashes.";
+        this.description = "Deserializes PHP serialized data, outputting keyed arrays as JSON.<br><br>This function does not support <code>object</code> tags.<br><br>Example:<br><code>a:2:{s:1:&quot;a&quot;;i:10;i:0;a:1:{s:2:&quot;ab&quot;;b:1;}}</code><br>becomes<br><code>{&quot;a&quot;: 10,0: {&quot;ab&quot;: true}}</code><br><br><u>Output valid JSON:</u> JSON doesn't support integers as keys, whereas PHP serialization does. Enabling this will cast these integers to strings. This will also escape backslashes and control characters.";
         this.infoURL = "http://www.phpinternalsbook.com/classes_objects/serialization.html";
         this.inputType = "string";
-        this.outputType = "string";
+        this.outputType = "ArrayBuffer";
         this.args = [
             {
                 "name": "Output valid JSON",
@@ -36,7 +37,7 @@ class PHPDeserialize extends Operation {
     /**
      * @param {string} input
      * @param {Object[]} args
-     * @returns {string}
+     * @returns {ArrayBuffer}
      */
     run(input, args) {
         /**
@@ -45,7 +46,7 @@ class PHPDeserialize extends Operation {
          */
         function handleInput() {
             /**
-             * Read `length` characters from the input, shifting them out the input.
+             * Read `length` bytes from the input, shifting them out the input.
              * @param length
              * @returns {string}
              */
@@ -151,7 +152,7 @@ class PHPDeserialize extends Operation {
                     const value = read(length);
                     expect('";');
                     if (args[0]) {
-                        return '"' + value.replace(/"/g, '\\"') + '"'; // lgtm [js/incomplete-sanitization]
+                        return JSON.stringify(value);
                     } else {
                         return '"' + value + '"';
                     }
@@ -162,8 +163,22 @@ class PHPDeserialize extends Operation {
             }
         }
 
-        const inputPart = input.split("");
-        return handleInput();
+        // PHP string lengths count bytes, not characters, so parse a string in which
+        // each character is one byte of the UTF-8 encoded input.
+        let inputPart = Utils.arrayBufferToStr(Utils.strToUtf8ArrayBuffer(input), false).split("");
+        try {
+            return Utils.strToArrayBuffer(String(handleInput()));
+        } catch (err) {
+            // Input that was never UTF-8 (e.g. Windows-1252) arrives with one character per byte
+            // already, so its lengths only match if it is read as it is.
+            if (!/[\x80-\xff]/.test(input) || /[^\x00-\xff]/.test(input)) throw err;
+            inputPart = input.split("");
+            try {
+                return Utils.strToUtf8ArrayBuffer(String(handleInput()));
+            } catch {
+                throw err;
+            }
+        }
     }
 
 }

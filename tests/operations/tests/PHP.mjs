@@ -65,4 +65,15 @@ TestRegister.addTests([
             },
         ],
     },
+    {
+        name: "PHP Deserialize multi-byte string",
+        input: "a:1:{s:8:\"blåbær\";s:4:\"😀\";}",
+        expectedOutput: "{\"blåbær\": \"😀\"}",
+        recipeConfig: [
+            {
+                op: "PHP Deserialize",
+                args: [true],
+            },
+        ],
+    },
 ]);
