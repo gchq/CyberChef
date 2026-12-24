@@ -74,7 +74,9 @@ class FromOctal extends Operation {
     run(input, args) {
         const delim = Utils.charRep(args[0] || "Space");
         if (input.length === 0) return [];
-        return input.split(delim).map(val => parseInt(val, 8));
+        return input.split(delim)
+            .filter(val => val !== "")
+            .map(val => parseInt(val, 8));
     }
 
 }
