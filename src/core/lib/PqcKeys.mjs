@@ -17,7 +17,8 @@ import { fromHex } from "./Hex.mjs";
  * The supported parameter sets.
  *
  * `noble` is the implementation. Its `lengths` property holds the sizes in bytes of the
- * `seed`, `publicKey` and `secretKey`, and of the `cipherText` (ML-KEM) or `signature` (ML-DSA).
+ * `seed`, `publicKey` and `secretKey`, and of the `cipherText` and `msgRand` (ML-KEM) or the
+ * `signature` (ML-DSA).
  */
 export const PQC_PARAMETER_SETS = [
     { name: "ML-KEM-512", family: "ML-KEM", oid: "2.16.840.1.101.3.4.4.1", noble: mlKem512 },
@@ -101,7 +102,7 @@ function checkFamily(params, family) {
  * @param {string} type - A property of `lengths`
  * @param {string} name - What the value is, for the error message
  */
-function checkLength(bytes, params, type, name) {
+export function checkLength(bytes, params, type, name) {
     const expected = params.noble.lengths[type];
     if (bytes.length !== expected)
         throw new OperationError(`Invalid ${params.name} ${name}: expected ${expected} bytes, got ${bytes.length}.`);
