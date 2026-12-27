@@ -434,6 +434,7 @@ TestRegister.addApiTests([
         assertOperationError(() => parseHex("0g", "Seed"), "Seed is not valid hex.");
         assertOperationError(() => parseHex("0x00", "Seed"), "Seed is not valid hex.");
         assertOperationError(() => parseHex("000", "Seed"), "Seed is not valid hex: odd number of digits.");
+        assertOperationError(() => parseHex("00".repeat(16385), "Seed"), "Seed is too long: expected at most 32768 characters, got 32770.");
     }),
 
     it("PqcKeys: getParameterSet - unknown name", () => {
@@ -444,6 +445,12 @@ TestRegister.addApiTests([
     it("PqcKeys: rejects empty input", () => {
         assertOperationError(() => parsePublicKey("", "ML-KEM"), "Please enter a public key.");
         assertOperationError(() => parsePrivateKey(" \n", "ML-KEM"), "Please enter a private key.");
+    }),
+
+    it("PqcKeys: rejects a key over the maximum length", () => {
+        const pem = `-----BEGIN PUBLIC KEY-----\n${"A".repeat(32768)}\n-----END PUBLIC KEY-----`;
+        assertOperationError(() => parsePublicKey(pem, "ML-KEM"), "Public key is too long: expected at most 32768 characters, got 32820.");
+        assertOperationError(() => parsePrivateKey("00".repeat(16385), "ML-DSA"), "Private key is too long: expected at most 32768 characters, got 32770.");
     }),
 
     it("PqcKeys: rejects text that is not PEM or hex", () => {

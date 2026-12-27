@@ -31,7 +31,8 @@ class MLKEMDecapsulate extends Operation {
                 type: "text",
                 value: "",
                 hint: "PEM or hex",
-                allowEmpty: false
+                allowEmpty: false,
+                maxLength: 32768
             }
         ];
     }

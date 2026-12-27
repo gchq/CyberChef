@@ -42,7 +42,8 @@ class GenerateMLKEMKeyPair extends Operation {
                 name: "Seed",
                 type: "string",
                 value: "",
-                hint: "Optional, 64 bytes in hex"
+                hint: "Optional, 64 bytes in hex",
+                maxLength: 256
             }
         ];
     }

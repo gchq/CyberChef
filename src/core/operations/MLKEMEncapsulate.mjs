@@ -30,7 +30,8 @@ class MLKEMEncapsulate extends Operation {
                 name: "Randomness",
                 type: "string",
                 value: "",
-                hint: "Optional, 32 bytes in hex"
+                hint: "Optional, 32 bytes in hex",
+                maxLength: 256
             }
         ];
     }

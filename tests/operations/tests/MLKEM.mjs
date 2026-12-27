@@ -228,6 +228,8 @@ TestRegister.addTests([
         "Invalid ML-KEM-768 seed: expected 64 bytes, got 63."),
     generateError("seed too long", ["ML-KEM-1024", "Hex", OPENSSL_SEED + "40"],
         "Invalid ML-KEM-1024 seed: expected 64 bytes, got 65."),
+    generateError("seed over the maximum length of the argument", ["ML-KEM-768", "PEM", "00".repeat(129)],
+        "Seed length cannot exceed 256."),
 
     // ===== Invalid input: ML-KEM Encapsulate =====
     encapsulateError("empty input", "", [""],
@@ -250,6 +252,10 @@ TestRegister.addTests([
         "Randomness is not valid hex."),
     encapsulateError("randomness of the wrong length", ACVP["ML-KEM-512"].publicKey, ["00".repeat(31)],
         "Invalid ML-KEM-512 randomness: expected 32 bytes, got 31."),
+    encapsulateError("input over the maximum length", "00".repeat(16385), [""],
+        "Public key is too long: expected at most 32768 characters, got 32770."),
+    encapsulateError("randomness over the maximum length of the argument", ACVP["ML-KEM-512"].publicKey, ["00".repeat(129)],
+        "Randomness length cannot exceed 256."),
 
     // ===== Invalid input: ML-KEM Decapsulate =====
     decapsulateError("no private key", OPENSSL["ML-KEM-512"].ciphertext, [""],
@@ -264,6 +270,10 @@ TestRegister.addTests([
         "Provided key is a seed, which does not identify the ML-KEM parameter set. Use a PEM key or the expanded private key."),
     decapsulateError("corrupt private key", OPENSSL["ML-KEM-512"].ciphertext, ["00".repeat(1632)],
         "Invalid ML-KEM-512 private key: the key is corrupt."),
+    decapsulateError("private key over the maximum length of the argument", OPENSSL["ML-KEM-512"].ciphertext, ["00".repeat(16385)],
+        "Private key length cannot exceed 32768."),
+    decapsulateError("ciphertext over the maximum length", "00".repeat(16385), [OPENSSL["ML-KEM-512"].privateKey],
+        "Ciphertext is too long: expected at most 32768 characters, got 32770."),
     decapsulateError("empty ciphertext", "", [OPENSSL["ML-KEM-512"].privateKey],
         "Ciphertext is empty."),
     decapsulateError("ciphertext is not hex", "hello", [OPENSSL["ML-KEM-512"].privateKey],

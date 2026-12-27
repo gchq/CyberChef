@@ -30,6 +30,12 @@ export const PQC_PARAMETER_SETS = [
 ];
 
 /**
+ * Upper bound on the length of a key or a hex value as text. The largest supported value, an
+ * ML-DSA-87 private key in hex with a separator after each byte, takes about 15,000 characters.
+ */
+const MAX_TEXT_LENGTH = 32768;
+
+/**
  * Upper bound on the size of a DER structure. The largest supported key takes about 5 KB.
  */
 const MAX_DER_BYTES = 16384;
@@ -57,6 +63,17 @@ function equalBytes(a, b) {
 }
 
 /**
+ * Throws an error if a text is too long to be a supported key or hex value.
+ *
+ * @param {string} text
+ * @param {string} name - What the value is, for the error message
+ */
+function checkTextLength(text, name) {
+    if (text.length > MAX_TEXT_LENGTH)
+        throw new OperationError(`${name} is too long: expected at most ${MAX_TEXT_LENGTH} characters, got ${text.length}.`);
+}
+
+/**
  * Finds a parameter set by its name, e.g. "ML-KEM-768".
  *
  * @param {string} name
@@ -76,6 +93,7 @@ export function getParameterSet(name) {
  * @returns {Uint8Array}
  */
 export function parseHex(text, name) {
+    checkTextLength(text, name);
     const hex = text.replace(/[\s:]/g, "");
     if (!hex.length) throw new OperationError(`${name} is empty.`);
     if (!/^[\da-f]+$/i.test(hex)) throw new OperationError(`${name} is not valid hex.`);
@@ -346,6 +364,7 @@ function identifyRawKey(key, type, family) {
  * @returns {Object} The parameter set `params` and the raw `publicKey` (Uint8Array)
  */
 export function parsePublicKey(text, family) {
+    checkTextLength(text, "Public key");
     if (!text.trim().length) throw new OperationError("Please enter a public key.");
 
     let params, publicKey;
@@ -380,6 +399,7 @@ export function parsePublicKey(text, family) {
  *     `seed` (Uint8Array, or null if the key does not include it)
  */
 export function parsePrivateKey(text, family) {
+    checkTextLength(text, "Private key");
     if (!text.trim().length) throw new OperationError("Please enter a private key.");
 
     if (!text.includes("-----")) {
