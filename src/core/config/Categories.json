@@ -194,6 +194,7 @@
             "Parse X.509 certificate",
             "Parse X.509 certificate bundles",
             "Parse X.509 CRL",
+            "Parse PKCS7 / CMS",
             "Parse ASN.1 hex string",
             "PEM to Hex",
             "Hex to PEM",

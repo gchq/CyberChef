@@ -733,6 +733,14 @@ Documentation range: 2001:db8::/32`;
         assert.strictEqual(result.toString(), expected);
     }),
 
+    it("Parse PKCS7 / CMS", () => {
+        const input = "MIIBhAYJKoZIhvcNAQcCoIIBdTCCAXECAQExDTALBglghkgBZQMEAgEwIAYJKoZIhvcNAQcBoBMEEUhlbGxvLCBDeWJlckNoZWYhMYIBOTCCATUCAQEwHjAYMRYwFAYDVQQDDA1QS0NTNyBUZXN0IENBAgIQATALBglghkgBZQMEAgGgga0wGAYJKoZIhvcNAQkDMQsGCSqGSIb3DQEHATAcBgkqhkiG9w0BCQUxDxcNMjYxMjI3MTk1ODEwWjAvBgkqhkiG9w0BCQQxIgQgqMsr5OzjJNSId3vYouUBFVHpqAdGEULnafvbrvfYodMwQgYJKoZIhvcNAQkPMTUwMzALBglghkgBZQMEASowCwYJYIZIAWUDBAEWMAsGCWCGSAFlAwQBAjAKBggqhkiG9w0DBzAKBggqhkjOPQQDAgRHMEUCIDL87cYDu+K8c7BCe4/DGcOU28jO+Qd4Chhsd27VNGKFAiEAx1DO8L6yqNyk5YZegsoOKkVhCvuuFIcE/KLN5/0ThEA=";
+        const result = chef.parsePKCS7(input, {inputFormat: "Base64"}).toString();
+        assert.ok(result.startsWith("Content Type:     signedData (1.2.840.113549.1.7.2)\n"));
+        assert.ok(result.includes("    Serial number:    4097 (0x1001)\n"));
+        assert.ok(result.includes("        27/12/2026 19:58:10 (dd-mm-yyyy hh:mm:ss) (261227195810Z)\n"));
+    }),
+
     it("Parse URI", () => {
         const result = chef.parseURI("https://www.google.co.uk/search?q=almonds");
         const expected = `Protocol:	https:

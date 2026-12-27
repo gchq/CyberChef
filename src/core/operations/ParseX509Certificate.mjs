@@ -8,7 +8,7 @@ import r from "jsrsasign";
 import { fromBase64 } from "../lib/Base64.mjs";
 import { runHash } from "../lib/Hash.mjs";
 import { fromHex, toHex } from "../lib/Hex.mjs";
-import { formatByteStr, formatDnObj } from "../lib/PublicKey.mjs";
+import { formatByteStr, formatDate, formatDnObj } from "../lib/PublicKey.mjs";
 import Operation from "../Operation.mjs";
 import Utils from "../Utils.mjs";
 
@@ -207,24 +207,6 @@ Extensions
 ${extensions}`;
     }
 
-}
-
-/**
- * Formats dates.
- *
- * @param {string} dateStr
- * @returns {string}
- */
-function formatDate (dateStr) {
-    if (dateStr.length === 13) { // UTC Time
-        dateStr = (dateStr[0] < "5" ? "20" : "19") + dateStr;
-    }
-    return dateStr[6] + dateStr[7] + "/" +
-        dateStr[4] + dateStr[5] + "/" +
-        dateStr[0] + dateStr[1] + dateStr[2] + dateStr[3] + " " +
-        dateStr[8] + dateStr[9] + ":" +
-        dateStr[10] + dateStr[11] + ":" +
-        dateStr[12] + dateStr[13];
 }
 
 export default ParseX509Certificate;
