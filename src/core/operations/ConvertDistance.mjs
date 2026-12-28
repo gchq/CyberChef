@@ -76,9 +76,9 @@ const DISTANCE_FACTOR = { // Multiples of a metre
     "Miles (mi)":              1609.344,
     "Leagues (lea)":           4828.032,
 
-    "Fathoms (ftm)":           1.853184,
-    "Cables":                  185.3184,
-    "Nautical miles":          1853.184,
+    "Fathoms (ftm)":           1.8288,
+    "Cables":                  185.2,
+    "Nautical miles":          1852,
 
     "Cars (4m)":               4,
     "Buses (8.4m)":            8.4,
