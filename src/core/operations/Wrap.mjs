@@ -45,7 +45,9 @@ class Wrap extends Operation {
         if (!input) return "";  // Handle empty input
         const lineWidth = args[0];
         const regex = new RegExp(`.{1,${lineWidth}}`, "g");
-        return input.match(regex).join("\n");
+
+        // Wrap each line separately so that existing line breaks, including blank lines, are kept
+        return input.replace(/.+/g, line => line.match(regex).join("\n"));
     }
 }
 
