@@ -6,6 +6,7 @@
 
 import Operation from "../Operation.mjs";
 import OperationError from "../errors/OperationError.mjs";
+import Utils from "../Utils.mjs";
 
 /**
  * PHP Serialize operation
@@ -23,16 +24,18 @@ class PHPSerialize extends Operation {
         this.description = "Performs PHP serialization on JSON data.<br><br>This function does not support <code>object</code> tags.<br><br>Since PHP doesn't distinguish dicts and arrays, this operation is not always symmetric to <code>PHP Deserialize</code>.<br><br>Example:<br><code>[5,&quot;abc&quot;,true]</code><br>becomes<br><code>a:3:{i:0;i:5;i:1;s:3:&quot;abc&quot;;i:2;b:1;}<code>";
         this.infoURL = "https://www.phpinternalsbook.com/php5/classes_objects/serialization.html";
         this.inputType = "JSON";
-        this.outputType = "string";
+        this.outputType = "ArrayBuffer";
         this.args = [];
     }
 
     /**
      * @param {JSON} input
      * @param {Object[]} args
-     * @returns {string}
+     * @returns {ArrayBuffer}
      */
     run(input, args) {
+        const encoder = new TextEncoder();
+
         /**
          * Determines if a number is an integer
          * @param {number} value
@@ -69,9 +72,12 @@ class PHPSerialize extends Operation {
                     return `${basicTypes.float}:${content.toString()}`;
                 }
             }
-            /* Strings */
+            /**
+             * Strings
+             * PHP string lengths count bytes, not characters
+             */
             if (typeof content === "string")
-                return `${basicTypes.string}:${content.length}:"${content}"`;
+                return `${basicTypes.string}:${encoder.encode(content).length}:"${content}"`;
 
             /** This should be unreachable */
             throw new OperationError(`Encountered a non-implemented type: ${typeof content}`);
@@ -119,7 +125,8 @@ class PHPSerialize extends Operation {
             throw new OperationError(`Encountered a non-implemented type: ${typeof object}`);
         }
 
-        return serialize(input);
+        // Always output UTF-8, so that the bytes match the string lengths
+        return Utils.strToUtf8ArrayBuffer(serialize(input));
     }
 }
 
