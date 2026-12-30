@@ -58,6 +58,29 @@ class EscapeUnicodeCharacters extends Operation {
         let output = "",
             character = "";
 
+        if (prefix === "U+") {
+            // U+ notation uses one code point per escape and Unescape reads 4-6 digits.
+            // Iterate by code point so characters outside the BMP are not split into surrogates.
+            const characters = Array.from(input);
+
+            for (let i = 0; i < characters.length; i++) {
+                character = characters[i];
+                const isHexDigit = /[0-9a-f]/i.test(character),
+                    followsShortEscape = /U\+[0-9a-f]{1,5}$/i.test(output);
+
+                if (!encodeAll && regexWhitelist.test(character) && !(isHexDigit && followsShortEscape)) {
+                    output += character;
+                    continue;
+                }
+
+                let cp = character.codePointAt(0).toString(16);
+                if (uppercaseHex) cp = cp.toUpperCase();
+                output += prefix + cp.padStart(padding, "0");
+            }
+
+            return output;
+        }
+
         for (let i = 0; i < input.length; i++) {
             character = input[i];
             if (!encodeAll && regexWhitelist.test(character)) {
