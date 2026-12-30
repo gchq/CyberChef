@@ -98,6 +98,7 @@
     "@astronautlabs/amf": "^0.0.6",
     "@blu3r4y/lzma": "^2.3.3",
     "@noble/hashes": "2.5.1",
+    "@noble/post-quantum": "^0.8.2",
     "@wavesenterprise/crypto-gost-js": "^2.1.0-RC1",
     "@xmldom/xmldom": "^0.8.15",
     "argon2-browser": "^1.18.0",
@@ -203,7 +204,7 @@
       "mocha": "^12.0.3"
     },
     "html-webpack-plugin": {
-      "css-select" : "^7.0.0"
+      "css-select": "^7.0.0"
     }
   },
   "allowScripts": {
