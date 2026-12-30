@@ -146,7 +146,7 @@ class ParseIPv6Address extends Operation {
 
                 const v4Addr = ipv4ToStr((ipv6[1] << 16) + ipv6[2]),
                     slaId = ipv6[3],
-                    interfaceIdStr = ipv6[4].toString(16) + ipv6[5].toString(16) + ipv6[6].toString(16) + ipv6[7].toString(16),
+                    interfaceIdStr = ipv6[4].toString(16).padStart(4, "0") + ipv6[5].toString(16).padStart(4, "0") + ipv6[6].toString(16).padStart(4, "0") + ipv6[7].toString(16).padStart(4, "0"),
                     interfaceId = new BigNumber(interfaceIdStr, 16);
 
                 output += "\n\nEncapsulated IPv4 address: " + v4Addr +
