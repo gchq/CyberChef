@@ -10,7 +10,7 @@
  */
 
 import OperationError from "../errors/OperationError.mjs";
-import { parseTLSRecord, parseHighestSupportedVersion, parseFirstALPNValue } from "./TLS.mjs";
+import { parseTLSRecord, parseHighestSupportedVersion, parseFirstALPNValue, GREASE_VALUES } from "./TLS.mjs";
 import { toHexFast } from "./Hex.mjs";
 import { runHash } from "./Hash.mjs";
 import Utils from "../Utils.mjs";
@@ -133,9 +133,9 @@ export function toJA4(bytes) {
             originalExtensionsList.push(toHexFast(ext.type.data));
         }
         if (ext.type.value === "signature_algorithms") {
-            signatureAlgorithms = toHexFast(ext.value.data.slice(2));
-            signatureAlgorithms = signatureAlgorithms.replace(/(.{4})/g, "$1,");
-            signatureAlgorithms = signatureAlgorithms.substring(0, signatureAlgorithms.length - 1);
+            signatureAlgorithms = (toHexFast(ext.value.data.slice(2)).match(/.{4}/g) || [])
+                .filter(alg => !GREASE_VALUES.includes(parseInt(alg, 16)))
+                .join(",");
         }
     }
     const sortedExtensionsList = [...originalExtensionsList].filter(e => e !== "0000" && e !== "0010").sort();
