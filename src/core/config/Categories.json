@@ -20,6 +20,8 @@
             "From Binary",
             "To Octal",
             "From Octal",
+            "To Base10",
+            "From Base10",
             "To Base32",
             "From Base32",
             "To Base45",
