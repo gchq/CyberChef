@@ -133,9 +133,9 @@ export function toJA4(bytes) {
             originalExtensionsList.push(toHexFast(ext.type.data));
         }
         if (ext.type.value === "signature_algorithms") {
-            signatureAlgorithms = toHexFast(ext.value.data.slice(2));
-            signatureAlgorithms = signatureAlgorithms.replace(/(.{4})/g, "$1,");
-            signatureAlgorithms = signatureAlgorithms.substring(0, signatureAlgorithms.length - 1);
+            signatureAlgorithms = (toHexFast(ext.value.data.slice(2)).match(/.{4}/g) || [])
+                .filter(sa => !/^([0-9a-f])a\1a$/i.test(sa))
+                .join(",");
         }
     }
     const sortedExtensionsList = [...originalExtensionsList].filter(e => e !== "0000" && e !== "0010").sort();
