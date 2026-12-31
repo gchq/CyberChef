@@ -29,7 +29,8 @@ class FromHexdump extends Operation {
         this.args = [];
         this.checks = [
             {
-                pattern: "^(?:(?:[\\dA-F]{4,16}h?:?)?[ \\t]*((?:[\\dA-F]{2} ){1,8}(?:[ \\t]|[\\dA-F]{2}-)(?:[\\dA-F]{2} ){1,8}|(?:[\\dA-F]{4} )*[\\dA-F]{4}|(?:[\\dA-F]{2} )*[\\dA-F]{2})[^\\n]*\\n?){2,}$",
+                // Each line starts with a hex pair, and there is a second one.
+                pattern: "^(?=[ \\t]*[\\dA-F]{2}[^\\n]*[\\dA-F]{2}|[^\\n]*\\n[ \\t]*[\\dA-F]{2})(?:[ \\t]*[\\dA-F]{2}[^\\n]*(?:\\n|$))+$",
                 flags: "i",
                 args: []
             },

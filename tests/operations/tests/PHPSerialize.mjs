@@ -108,5 +108,57 @@ TestRegister.addTests([
                 args: []
             }
         ]
+    },
+    {
+        name: "PHP Serialize multi-byte strings and keys",
+        input: "{\"blåbær\": \"😀\", \"ro\": \"îâșț\"}",
+        expectedOutput: "a:2:{s:8:\"blåbær\";s:4:\"😀\";s:2:\"ro\";s:8:\"îâșț\";}",
+        recipeConfig: [
+            {
+                op: "PHP Serialize",
+                args: []
+            }
+        ]
+    },
+    {
+        name: "PHP Serialize outputs UTF-8 bytes for Latin-1 range characters",
+        input: "\"æøå\"",
+        expectedOutput: "73 3a 36 3a 22 c3 a6 c3 b8 c3 a5 22 3b",
+        recipeConfig: [
+            {
+                op: "PHP Serialize",
+                args: []
+            },
+            {
+                op: "To Hex",
+                args: ["Space", 0]
+            }
+        ]
+    },
+    {
+        name: "PHP Serialize unpaired surrogate",
+        input: "\"\\ud83d\"",
+        expectedOutput: "s:3:\"\ufffd\";",
+        recipeConfig: [
+            {
+                op: "PHP Serialize",
+                args: []
+            }
+        ]
+    },
+    {
+        name: "PHP Serialize multi-byte round trip",
+        input: "{\"blåbær\": \"😀 îâșț\"}",
+        expectedOutput: "{\"blåbær\": \"😀 îâșț\"}",
+        recipeConfig: [
+            {
+                op: "PHP Serialize",
+                args: []
+            },
+            {
+                op: "PHP Deserialize",
+                args: [true]
+            }
+        ]
     }
 ]);

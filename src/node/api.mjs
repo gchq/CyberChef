@@ -23,14 +23,16 @@ import ExcludedOperationError from "../core/errors/ExcludedOperationError.mjs";
  * with accommodating name matching. Using named args in the API is more
  * clear to the user.
  *
- * Argument name matching is case and space insensitive
+ * Argument name matching is case and space insensitive.
  * @private
- * @param {Object[]} originalArgs - the operation-s args list
+ * @param {Object[]} opArgsList - the operation's args list
  * @param {Object} newArgs - any inputted args
+ * @param {string} [opName] - the operation's name, used in error messages
+ * @throws {TypeError} if newArgs is not a plain object/array or contains unknown or duplicate argument names
  */
-function transformArgs(opArgsList, newArgs) {
+function transformArgs(opArgsList, newArgs, opName) {
 
-    if (newArgs && Array.isArray(newArgs)) {
+    if (Array.isArray(newArgs)) {
         return newArgs;
     }
 
@@ -44,14 +46,25 @@ function transformArgs(opArgsList, newArgs) {
     });
 
     // Reconcile object style arg info to fit operation args shape.
-    if (newArgs) {
-        Object.keys(newArgs).map((key) => {
+    if (newArgs !== null && newArgs !== undefined) {
+        const opLabel = opName || "operation";
+        if (Object.prototype.toString.call(newArgs) !== "[object Object]") {
+            throw new TypeError(`Invalid arguments for ${opLabel}: expected an object or array.`);
+        }
+
+        const assignedIndices = new Set();
+        for (const key of Object.keys(newArgs)) {
             const index = opArgs.findIndex((arg) => {
                 return arg.name.toLowerCase().replace(/ /g, "") ===
                     key.toLowerCase().replace(/ /g, "");
             });
 
             if (index > -1) {
+                if (assignedIndices.has(index)) {
+                    throw new TypeError(`Duplicate argument "${key}" for ${opLabel}.`);
+                }
+                assignedIndices.add(index);
+
                 const argument = opArgs[index];
                 if (argument.type === "toggleString") {
                     if (typeof newArgs[key] === "string") {
@@ -66,8 +79,14 @@ function transformArgs(opArgsList, newArgs) {
                 } else {
                     argument.value = newArgs[key];
                 }
+            } else {
+                const validArgs = [...new Set(opArgs.map((arg) => sentenceToCamelCase(arg.name)))];
+                if (validArgs.length === 0) {
+                    throw new TypeError(`Unknown argument "${key}" for ${opLabel}. This operation takes no arguments.`);
+                }
+                throw new TypeError(`Unknown argument "${key}" for ${opLabel}. Valid arguments: ${validArgs.join(", ")}`);
             }
-        });
+        }
     }
 
     // Sanitise args
@@ -124,7 +143,7 @@ function ensureIsDish(input) {
 function prepareOp(opInstance, input, args) {
     const dish = ensureIsDish(input);
     // Transform object-style args to original args array
-    const transformedArgs = transformArgs(opInstance.args, args);
+    const transformedArgs = transformArgs(opInstance.args, args, opInstance.name);
     const transformedInput = dish.get(opInstance.inputType);
     return {transformedInput, transformedArgs};
 }
@@ -193,6 +212,7 @@ export function _wrap(OpClass) {
          * @param {Object | String[]} args - either in Object or normal args array
          * @returns {Promise<SyncDish>} operation's output, on a Dish.
          * @throws {OperationError} if the operation throws one.
+         * @throws {TypeError} if arguments are invalid or contain unknown or duplicate argument names.
          */
         wrapped = async (input, args=null) => {
             const {transformedInput, transformedArgs} = prepareOp(opInstance, input, args);
@@ -232,6 +252,7 @@ export function _wrap(OpClass) {
          * @param {Object | String[]} args - either in Object or normal args array
          * @returns {SyncDish} operation's output, on a Dish.
          * @throws {OperationError} if the operation throws one.
+         * @throws {TypeError} if arguments are invalid or contain unknown or duplicate argument names.
          */
         wrapped = (input, args=null) => {
             const {transformedInput, transformedArgs} = prepareOp(opInstance, input, args);

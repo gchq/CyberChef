@@ -16,7 +16,8 @@ import chef from "../../../src/node/index.mjs";
 import { OperationError, ExcludedOperationError } from "../../../src/core/errors/index.mjs";
 import NodeDish from "../../../src/node/NodeDish.mjs";
 
-import { toBase32, magic} from "../../../src/node/index.mjs";
+import { operations, toBase32, magic } from "../../../src/node/index.mjs";
+import { sanitise } from "../../../src/node/apiUtils.mjs";
 import TestRegister from "../../lib/TestRegister.mjs";
 
 TestRegister.addApiTests([
@@ -473,6 +474,178 @@ TestRegister.addApiTests([
         // First element (subheading) removed
         assert.equal(chef.convertDistance.args.inputUnits.options[0], "Nanometres (nm)");
         assert.equal(chef.defangURL.args.process.options[1], "Only full URLs");
+    }),
+
+    it("Node API operations should all have unique sanitised opNames", () => {
+        const seen = new Map();
+        const duplicates = [];
+
+        for (const op of operations) {
+            const key = sanitise(op.opName);
+            if (seen.has(key)) {
+                duplicates.push([seen.get(key), op.opName]);
+            } else {
+                seen.set(key, op.opName);
+            }
+        }
+
+        assert.deepStrictEqual(duplicates, []);
+    }),
+
+    it("chef.help and chef.bake: JWK to PEM and PEM to JWK resolve distinctly by name", async () => {
+        const jwk = JSON.stringify({
+            kty: "EC",
+            crv: "P-256",
+            x: "DUc8A0EDNKoCYIPWMHz1yUzqE5mJgusgcAE8H6810fk",
+            y: "CfGZkzYggmurC4Edrw9VTYdnYoq1oCjx-D1TCmr-Xuk"
+        });
+        const pem = [
+            "-----BEGIN PUBLIC KEY-----",
+            "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEDUc8A0EDNKoCYIPWMHz1yUzqE5mJ",
+            "gusgcAE8H6810fkJ8ZmTNiCCa6sLgR2vD1VNh2diirWgKPH4PVMKav5e6Q==",
+            "-----END PUBLIC KEY-----"
+        ].join("\n");
+
+        assert.strictEqual(chef.JWKToPem.opName, "JWKToPem");
+        assert.strictEqual(chef.PEMToJWK.opName, "PEMToJWK");
+        assert.strictEqual(chef.help(chef.JWKToPem)[0].name, "JWK to PEM");
+        assert.strictEqual(chef.help(chef.PEMToJWK)[0].name, "PEM to JWK");
+
+        const pemByDisplayName = await chef.bake(jwk, "JWK to PEM");
+        assert.strictEqual(pemByDisplayName.toString().replace(/\r\n/g, "\n").trim(), pem);
+
+        const pemByOpName = await chef.bake(jwk, "JWKToPem");
+        assert.strictEqual(pemByOpName.toString().replace(/\r\n/g, "\n").trim(), pem);
+
+        const jwkByDisplayName = await chef.bake(pem, "PEM to JWK");
+        assert.deepStrictEqual(JSON.parse(jwkByDisplayName.toString()), JSON.parse(jwk));
+    }),
+
+    it("Operation arguments: should throw TypeError for unknown argument name", () => {
+        assert.throws(
+            () => chef.ROT13("abc", { shift: 3 }),
+            {
+                name: "TypeError",
+                message: 'Unknown argument "shift" for ROT13. Valid arguments: rotateLowerCaseChars, rotateUpperCaseChars, rotateNumbers, amount'
+            }
+        );
+
+        assert.throws(
+            () => chef.ROT13("abc", { amuont: 3 }),
+            {
+                name: "TypeError",
+                message: 'Unknown argument "amuont" for ROT13. Valid arguments: rotateLowerCaseChars, rotateUpperCaseChars, rotateNumbers, amount'
+            }
+        );
+
+        // Case- and space-insensitive matching for valid argument names still works
+        assert.strictEqual(chef.ROT13("abc", { Amount: 3 }).toString(), "def");
+        assert.strictEqual(chef.ROT13("abc", { "Rotate lower case chars": false, amount: 3 }).toString(), "abc");
+    }),
+
+    it("chef.bake: should reject when an operation receives an unknown argument name", async () => {
+        await assert.rejects(
+            () => chef.bake("abc", { op: "ROT13", args: { shift: 3 } }),
+            {
+                name: "TypeError",
+                message: 'Unknown argument "shift" for ROT13. Valid arguments: rotateLowerCaseChars, rotateUpperCaseChars, rotateNumbers, amount'
+            }
+        );
+    }),
+
+    it("Operation arguments: should throw TypeError for unmatched punctuation-bearing names like scrypt iterations", () => {
+        const salt = { string: "saltsalt", option: "UTF8" };
+        assert.throws(
+            () => chef.scrypt("password", { salt, iterations: 16 }),
+            {
+                name: "TypeError",
+                message: 'Unknown argument "iterations" for Scrypt. Valid arguments: salt, iterations(n), memoryFactor(r), parallelizationFactor(p), keyLength'
+            }
+        );
+
+        const valid = chef.scrypt("password", { salt, "iterations(N)": 16 });
+        assert.strictEqual(valid.toString().length, 128);
+    }),
+
+    it("Operation arguments: should reject async operations with unknown argument names", async () => {
+        await assert.rejects(
+            () => chef.bcrypt("password", { cost: 4 }),
+            {
+                name: "TypeError",
+                message: 'Unknown argument "cost" for Bcrypt. Valid arguments: rounds'
+            }
+        );
+    }),
+
+    it("Operation arguments: should throw TypeError for unknown argument on zero-argument operation", () => {
+        assert.throws(
+            () => chef.MD5("abc", { rounds: 10 }),
+            {
+                name: "TypeError",
+                message: 'Unknown argument "rounds" for MD5. This operation takes no arguments.'
+            }
+        );
+
+        // Empty object and omitted args remain valid for zero-argument operations
+        assert.strictEqual(chef.MD5("abc", {}).toString(), chef.MD5("abc").toString());
+    }),
+
+    it("Operation arguments: should deduplicate repeated argument names in error message", () => {
+        assert.throws(
+            () => chef.SHA2("abc", { bogus: 1 }),
+            {
+                name: "TypeError",
+                message: 'Unknown argument "bogus" for SHA2. Valid arguments: size, rounds'
+            }
+        );
+    }),
+
+    it("Operation arguments: should throw TypeError for non-plain-object, non-array arguments", () => {
+        for (const badArgs of [3, 0, "shift", "", false, new Map([["amount", 3]]), /amount/]) {
+            assert.throws(
+                () => chef.ROT13("abc", badArgs),
+                {
+                    name: "TypeError",
+                    message: "Invalid arguments for ROT13: expected an object or array."
+                }
+            );
+        }
+
+        const nullProtoArgs = Object.assign(Object.create(null), { amount: 3 });
+        assert.strictEqual(chef.ROT13("abc", nullProtoArgs).toString(), "def");
+    }),
+
+    it("chef.bake: should reject falsy invalid args and accept null/undefined", async () => {
+        for (const badArgs of [0, "", false]) {
+            await assert.rejects(
+                () => chef.bake("abc", { op: "ROT13", args: badArgs }),
+                {
+                    name: "TypeError",
+                    message: "Invalid arguments for ROT13: expected an object or array."
+                }
+            );
+        }
+
+        assert.strictEqual((await chef.bake("abc", { op: "ROT13", args: null })).toString(), "nop");
+        assert.strictEqual((await chef.bake("abc", { op: "ROT13", args: undefined })).toString(), "nop");
+    }),
+
+    it("Operation arguments: should throw TypeError for duplicate normalized argument names", () => {
+        assert.throws(
+            () => chef.ROT13("abc", { amount: 3, Amount: 5 }),
+            {
+                name: "TypeError",
+                message: 'Duplicate argument "Amount" for ROT13.'
+            }
+        );
+
+        assert.throws(
+            () => chef.ADD("abc", { key: { string: "secret", option: "UTF8" }, Key: "41" }),
+            {
+                name: "TypeError",
+                message: 'Duplicate argument "Key" for ADD.'
+            }
+        );
     }),
 
 ]);

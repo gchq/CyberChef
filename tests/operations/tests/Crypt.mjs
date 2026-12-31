@@ -202,9 +202,26 @@ The following algorithms will be used based on the size of the key:
     {
         name: "AES Encrypt: AES-128-GCM, ASCII",
         input: "The quick brown fox jumps over the lazy dog.",
-        expectedOutput: `d0bcace0fa3a214b0ac3cbb4ac2caaf97b965f172f66d2a4ec6304a15a4072f1b28a6f9b80473f86bfa47b2c
+        expectedOutput: `7fbd52e4dfe2e603f4184bed7ffa2fcd6b70f56a1ec483fdfc7eb5388479a65c5eecf238707230d016c2ecdb
 
-Tag: 16a3e732a605cc9ca29108f742ca0743`,
+Tag: c4c9e0262744d6daca892b7cab07749b`,
+        recipeConfig: [
+            {
+                "op": "AES Encrypt",
+                "args": [
+                    {"option": "Hex", "string": "00112233445566778899aabbccddeeff"},
+                    {"option": "Hex", "string": "000102030405060708090a0b"},
+                    "GCM", "Raw", "Hex",
+                    {"option": "Hex", "string": ""},
+                    "Off"
+                ]
+            }
+        ],
+    },
+    {
+        name: "AES Encrypt: AES-128-GCM, empty IV",
+        input: "test",
+        expectedOutput: "GCM mode requires a non-empty IV.",
         recipeConfig: [
             {
                 "op": "AES Encrypt",
@@ -989,8 +1006,27 @@ The following algorithms will be used based on the size of the key:
     },
     {
         name: "AES Decrypt: AES-128-GCM, ASCII",
-        input: "d0bcace0fa3a214b0ac3cbb4ac2caaf97b965f172f66d2a4ec6304a15a4072f1b28a6f9b80473f86bfa47b2c",
+        input: "7fbd52e4dfe2e603f4184bed7ffa2fcd6b70f56a1ec483fdfc7eb5388479a65c5eecf238707230d016c2ecdb",
         expectedOutput: "The quick brown fox jumps over the lazy dog.",
+        recipeConfig: [
+            {
+                "op": "AES Decrypt",
+                "args": [
+                    {"option": "Hex", "string": "00112233445566778899aabbccddeeff"},
+                    {"option": "Hex", "string": "000102030405060708090a0b"},
+                    16,
+                    "GCM", "Hex", "Raw",
+                    {"option": "Hex", "string": "c4c9e0262744d6daca892b7cab07749b"},
+                    {"option": "Hex", "string": ""},
+                    "Off"
+                ]
+            }
+        ],
+    },
+    {
+        name: "AES Decrypt: AES-128-GCM, empty IV",
+        input: "00",
+        expectedOutput: "GCM mode requires a non-empty IV.",
         recipeConfig: [
             {
                 "op": "AES Decrypt",
@@ -999,9 +1035,28 @@ The following algorithms will be used based on the size of the key:
                     {"option": "Hex", "string": ""},
                     16,
                     "GCM", "Hex", "Raw",
-                    {"option": "Hex", "string": "16a3e732a605cc9ca29108f742ca0743"},
+                    {"option": "Hex", "string": ""},
                     {"option": "Hex", "string": ""},
                     "Off"
+                ]
+            }
+        ],
+    },
+    {
+        name: "AES Decrypt: AES-128-GCM, empty IV from input",
+        input: "00",
+        expectedOutput: "GCM mode requires a non-empty IV.",
+        recipeConfig: [
+            {
+                "op": "AES Decrypt",
+                "args": [
+                    {"option": "Hex", "string": "00112233445566778899aabbccddeeff"},
+                    {"option": "Hex", "string": ""},
+                    0,
+                    "GCM", "Hex", "Raw",
+                    {"option": "Hex", "string": ""},
+                    {"option": "Hex", "string": ""},
+                    "From start"
                 ]
             }
         ],
