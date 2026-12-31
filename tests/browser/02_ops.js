@@ -341,9 +341,7 @@ Q+47JAY=
     // testOp(browser, "Shake", "test input", "test_output");
         testOpImage(browser, "Sharpen Image", "files/Hitchhikers_Guide.jpeg");
         testOpHtml(browser, "Show Base64 offsets", "test input", "span:nth-last-of-type(2)", "B");
-        testOpHtml(browser, "Show on map", "51.5007° N, 0.1246° W", "#presentedMap", "");
-        browser.expect.element("#output-html script").to.have.property("textContent")
-            .that.contains("L.marker([51.5007,-0.1246])");
+        testOpHtml(browser, "Show on map", "51.5007° N, 0.1246° W", "#presentedMap .leaflet-popup-content", "51.5007,-0.1246");
         // testOp(browser, "Sleep", "test input", "test_output");
     // testOp(browser, "SM3", "test input", "test output");
         // testOp(browser, "Snefru", "test input", "test_output");

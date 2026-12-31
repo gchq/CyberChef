@@ -212,7 +212,7 @@ class PlaywrightClient {
         const make = (negated=negate) => new Proxy({}, {
             get: (_target, property) => {
                 if (["to", "be", "that", "which", "have"].includes(property)) return make(negated);
-                if (property === "not") return make(!negated);
+                if (property === "not") return client._valueAssertion(value, !negated);
                 if (["equal", "equals", "contain", "contains", "match", "matches",
                      "greaterThan", "lessThan", "within"].includes(property)) {
                     return (...args) => terminal(property, args);
