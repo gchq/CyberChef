@@ -766,6 +766,38 @@ module.exports = {
         browser.waitForElementNotPresent("#input-text .cm-line:nth-of-type(1) .cm-specialChar:nth-of-type(50)");
     },
 
+    "Input can be set by postMessage": browser => {
+        utils.clear(browser);
+
+        /* Messages that are not meant for CyberChef are ignored and do not throw an error.
+           Messages arrive in order, so the last one marks that all have been handled. */
+        browser.executeAsync(done => {
+            const errors = [];
+            const onError = e => errors.push(e.message);
+            const onMessage = e => {
+                if (e.data?.id !== "setInput") return;
+                window.removeEventListener("error", onError);
+                window.removeEventListener("message", onMessage);
+                done(errors);
+            };
+            window.addEventListener("error", onError);
+            window.addEventListener("message", onMessage);
+
+            const messages = [
+                "a string", "", 42, true, null, undefined, [], {},
+                {id: "other", value: "wrong id"},
+                {value: "no id"},
+                {id: "setInput", value: "set by postMessage"}
+            ];
+            messages.forEach(message => window.postMessage(message, "*"));
+        }, [], ({value}) => {
+            browser.assert.deepStrictEqual(value, [], "No errors are thrown");
+        });
+
+        /* A setInput message sets the input */
+        browser.pause(100);
+        utils.expectInput(browser, "set by postMessage");
+    },
 
     after: browser => {
         browser.end();
