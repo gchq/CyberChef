@@ -12,6 +12,73 @@ import {
     M4A_HEX, AIFF_HEX
 } from "../../samples/Audio.mjs";
 
+/** @returns {Uint8Array} Little-endian u32. */
+function u32le(n) {
+    return Uint8Array.from([n & 0xff, (n >>> 8) & 0xff, (n >>> 16) & 0xff, (n >>> 24) & 0xff]);
+}
+
+/** @returns {Uint8Array} Concatenation of byte arrays. */
+function concatBytes(...arrays) {
+    const out = new Uint8Array(arrays.reduce((n, a) => n + a.length, 0));
+    let off = 0;
+    for (const a of arrays) {
+        out.set(a, off);
+        off += a.length;
+    }
+    return out;
+}
+
+/** @returns {Uint8Array} One Ogg page with the given laced segments. */
+function oggPage(serial, seq, flags, segments) {
+    const body = concatBytes(...segments);
+    const lace = Uint8Array.from(segments.map(s => s.length));
+    const page = new Uint8Array(27 + lace.length + body.length);
+    for (let i = 0; i < 4; i++) page[i] = "OggS".charCodeAt(i);
+    page[4] = 0;
+    page[5] = flags;
+    page.set(u32le(serial), 14);
+    page.set(u32le(seq), 18);
+    page[26] = lace.length;
+    page.set(lace, 27);
+    page.set(body, 27 + lace.length);
+    return page;
+}
+
+/** @returns {Uint8Array} A Vorbis comment packet. */
+function vorbisCommentPacket(vendor, entries) {
+    const enc = new TextEncoder();
+    const vb = enc.encode(vendor);
+    const parts = [u32le(vb.length), vb, u32le(entries.length)];
+    for (const entry of entries) {
+        const eb = enc.encode(entry);
+        parts.push(u32le(eb.length), eb);
+    }
+    return concatBytes(...parts);
+}
+
+/** @returns {string} Lowercase hex representation of bytes. */
+function toHex(bytes) {
+    return Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+}
+
+// Ogg Vorbis file whose comment packet spans two pages (an OggS header sits
+// between the two halves), as happens when cover art follows the comments.
+const identPacket = concatBytes(new TextEncoder().encode("\x03vorbis"), new Uint8Array(24));
+const commentPacket = vorbisCommentPacket("test-vendor", [
+    "TITLE=Sinner's Prayer",
+    "ARTIST=Beth Hart & Joe Bonamassa",
+    "COMMENT=" + "x".repeat(400),
+    "ALBUM=Live",
+]);
+const multiPageOgg = toHex(concatBytes(
+    oggPage(0x12345678, 0, 0x00, [
+        identPacket,
+        commentPacket.subarray(0, 255),
+        commentPacket.subarray(255, 510),
+    ]),
+    oggPage(0x12345678, 1, 0x01, [commentPacket.subarray(510)]),
+));
+
 TestRegister.addTests([
     // ---- MP3 ----
     {
@@ -282,6 +349,44 @@ TestRegister.addTests([
         recipeConfig: [
             { op: "From Hex", args: ["None"] },
             { op: "Extract Audio Metadata", args: ["test.aiff", 524288] }
+        ]
+    },
+
+    // ---- ID3 and Ogg corner cases ----
+    {
+        name: "Extract Audio Metadata: ID3v1.1 track is not part of the comment",
+        input: "fffb90645441475469746c6500000000000000000000000000000000000000000000000000417274697374000000000000000000000000000000000000000000000000416c62756d000000000000000000000000000000000000000000000000003230323048656c6c6f0000000000000000000000000000000000000000000000000511",
+        expectedMatch: /<tr><td>comment<\/td><td>Hello<\/td><\/tr>[\s\S]*<tr><td>track<\/td><td>5<\/td><\/tr>/,
+        recipeConfig: [
+            { op: "From Hex", args: ["None"] },
+            { op: "Extract Audio Metadata", args: ["", 524288] }
+        ]
+    },
+    {
+        name: "Extract Audio Metadata: ID3v2 UTF-16 big-endian BOM",
+        input: "49443303000000000017544954320000000d000001feff00480065006c006c006f",
+        expectedMatch: /<tr><td>TIT2 [^<]*<\/td><td>Hello<\/td><\/tr>/,
+        recipeConfig: [
+            { op: "From Hex", args: ["None"] },
+            { op: "Extract Audio Metadata", args: ["", 524288] }
+        ]
+    },
+    {
+        name: "Extract Audio Metadata: ID3v2.4 multiple values are separated",
+        input: "49443304000000000017545045310000000d0000034669727374005365636f6e64",
+        expectedMatch: /<tr><td>TPE1 [^<]*<\/td><td>First; Second<\/td><\/tr>/,
+        recipeConfig: [
+            { op: "From Hex", args: ["None"] },
+            { op: "Extract Audio Metadata", args: ["", 524288] }
+        ]
+    },
+    {
+        name: "Extract Audio Metadata: Ogg comment packet spanning multiple pages",
+        input: multiPageOgg,
+        expectedMatch: /<tr><td>Title<\/td><td>Sinner&#x27;s Prayer<\/td><\/tr>[\s\S]*<tr><td>Artist<\/td><td>Beth Hart &amp; Joe Bonamassa<\/td><\/tr>[\s\S]*<tr><td>Album<\/td><td>Live<\/td><\/tr>/,
+        recipeConfig: [
+            { op: "From Hex", args: ["None"] },
+            { op: "Extract Audio Metadata", args: ["", 524288] }
         ]
     },
 ]);
