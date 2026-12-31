@@ -359,7 +359,7 @@ Q+47JAY=
         testOp(browser, "Sum", "321,123,test", "444", ["Comma"]);
         // testOp(browser, "Swap endianness", "test input", "test_output");
         // testOp(browser, "Symmetric Difference", "test input", "test_output");
-        testOpHtml(browser, "Syntax highlighter", "var a = [4,5,6]", ".hljs-selector-attr", "[4,5,6]");
+        testOpHtml(browser, "Syntax highlighter", "var a = [4,5,6]", ".hljs-keyword", "var", ["javascript"]);
         // testOp(browser, "TCP/IP Checksum", "test input", "test_output");
         // testOp(browser, "Tail", "test input", "test_output");
         // testOp(browser, "Take bytes", "test input", "test_output");

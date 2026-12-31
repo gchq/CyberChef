@@ -45,7 +45,7 @@ class SyntaxHighlighter extends Operation {
             return hljs.highlightAuto(input).value;
         }
 
-        return hljs.highlight(language, input, true).value;
+        return hljs.highlight(input, {language, ignoreIllegals: true}).value;
     }
 
     /**
