@@ -22,7 +22,7 @@ class DishListFile extends DishType {
         if (isNodeEnvironment()) {
             this.value = this.value.map(file => Uint8Array.from(file.data));
         } else {
-            this.value = await DishListFile.concatenateTypedArraysWithTypedElements(...this.value);
+            this.value = (await DishListFile.concatenateTypedArraysWithTypedElements(...this.value)).buffer;
         }
     }
 
