@@ -99,4 +99,19 @@ TestRegister.addTests([
             },
         ],
     },
+    {
+        name: "Subsection: capture group repeated earlier in the match",
+        input: "zaza\nbbbb\naafe",
+        expectedOutput: "zazA\nbbbB\naafE",
+        recipeConfig: [
+            {
+                "op": "Subsection",
+                "args": ["...(.)", true, true, false],
+            },
+            {
+                "op": "To Upper case",
+                "args": ["All"],
+            },
+        ],
+    },
 ]);

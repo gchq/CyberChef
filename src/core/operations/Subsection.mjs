@@ -86,7 +86,7 @@ class Subsection extends Operation {
                 }
             }
 
-            let flags = "",
+            let flags = "d",
                 inOffset = 0,
                 output = "",
                 m,
@@ -117,10 +117,10 @@ class Subsection extends Operation {
                 } else if (m.length >= 2) {
                     matchStr = m[1];
 
-                    // Need to add some of the matched string that isn't in the capture group
-                    output += input.slice(inOffset, m.index + m[0].indexOf(m[1]));
-                    // Set i to be after the end of the first capture group
-                    inOffset = m.index + m[0].indexOf(m[1]) + m[1].length;
+                    // Keep the part of the match outside the first capture group
+                    const [groupStart, groupEnd] = m.indices[1];
+                    output += input.slice(inOffset, groupStart);
+                    inOffset = groupEnd;
                 }
 
                 // Baseline ing values for each tranche so that registers are reset
