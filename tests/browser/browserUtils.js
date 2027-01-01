@@ -72,15 +72,32 @@ function bake(browser) {
  * @param {string} enc - The encoding to be set
  */
 function setChrEnc(browser, io, enc) {
-    io = `#${io}-text`;
+    const root = `#${io}-text`;
     browser
         .useCss()
         .waitForElementNotVisible("#snackbar-container", 6000)
-        .click(io + " .chr-enc-value")
-        .waitForElementVisible(io + " .chr-enc-select .cm-status-bar-select-scroll")
-        .click("link text", enc)
-        .waitForElementNotVisible(io + " .chr-enc-select .cm-status-bar-select-scroll")
-        .expect.element(io + " .chr-enc-value").text.that.equals(enc);
+        .click(root + " .chr-enc-value")
+        .waitForElementVisible(root + " .chr-enc-select .cm-status-bar-select-scroll")
+        // Encoding option labels are built from the lookup keys in core/lib/ChrEnc.mjs, which
+        // keep the space that precedes the code page - the UTF-8 option's text is "UTF-8 " -
+        // so compare trimmed labels. The option is clicked in the page rather than through
+        // webdriver: `link text` matches exactly and finds nothing, and the entries live in a
+        // scrolling dropup that ChromeDriver reports as not interactable on newer versions.
+        .execute(function(side, wanted) {
+            const links = Array.from(
+                document.querySelectorAll(`#${side} .cm-status-bar-select-scroll a`));
+            const match = links.find(a => a.textContent.trim() === wanted);
+            if (!match) {
+                return {found: false, sample: links.slice(0, 5).map(a => a.textContent)};
+            }
+            match.click();
+            return {found: true};
+        }, [root.slice(1), enc], function({value}) {
+            browser.assert.ok(value.found === true,
+                `Character encoding option '${enc}' not found in ${root}`);
+        })
+        .waitForElementNotVisible(root + " .chr-enc-select .cm-status-bar-select-scroll")
+        .expect.element(root + " .chr-enc-value").text.that.equals(enc);
 }
 
 /** @function
