@@ -240,6 +240,13 @@ TestRegister.addApiTests([
         assertOperationError(parse(`${begin}\n${"AAAA".repeat(6000)}\n${end}`), "The PEM block is too large for a supported key.");
     }),
 
+    it("PqcKeys: rejects a text with several keys of the required kind", () => {
+        assertOperationError(() => parsePublicKey(ML_KEM_512_PUBLIC_PEM + ML_KEM_512_PUBLIC_PEM, "ML-KEM"),
+            "The text contains more than one '-----BEGIN PUBLIC KEY-----' block.");
+        assertOperationError(() => parsePrivateKey(ML_KEM_512_BOTH_PEM + ML_KEM_512_EXPANDED_PEM, "ML-KEM"),
+            "The text contains more than one '-----BEGIN PRIVATE KEY-----' block.");
+    }),
+
     it("PqcKeys: rejects the wrong kind of PEM block", () => {
         assertOperationError(() => parsePrivateKey(ML_KEM_512_PUBLIC_PEM, "ML-KEM"),
             "Provided key is a public key, but a private key is required.");
@@ -321,6 +328,39 @@ TestRegister.addApiTests([
             assertOperationError(() => parsePublicKey(pem(der(0x30, algorithm, der(0x03, [0], publicKey)), "PUBLIC KEY"), "ML-KEM"), malformed);
             assertOperationError(() => parsePrivateKey(pem(der(0x30, der(0x02, [0]), algorithm, der(0x04, der(0x80, seed))), "PRIVATE KEY"), "ML-KEM"), malformed);
         }
+    }),
+
+    it("PqcKeys: rejects extra elements in a public key", () => {
+        const { publicKey } = testKey("ML-KEM-512");
+        const spki = der(0x30, ML_KEM_512_ALGORITHM, der(0x03, [0], publicKey), der(0x05));
+        assertOperationError(() => parsePublicKey(pem(spki, "PUBLIC KEY"), "ML-KEM"),
+            "Invalid public key: not a SubjectPublicKeyInfo structure.");
+    }),
+
+    it("PqcKeys: rejects algorithm parameters", () => {
+        const { seed, publicKey } = testKey("ML-KEM-512");
+        const message = "Invalid ML-KEM-512 key: the algorithm identifier must not have parameters.";
+        const algorithm = der(0x30, ML_KEM_512_ALGORITHM.subarray(2), der(0x05));
+        assertOperationError(() => parsePublicKey(pem(der(0x30, algorithm, der(0x03, [0], publicKey)), "PUBLIC KEY"), "ML-KEM"), message);
+        assertOperationError(() => parsePrivateKey(pem(der(0x30, der(0x02, [0]), algorithm, der(0x04, der(0x80, seed))), "PRIVATE KEY"), "ML-KEM"), message);
+    }),
+
+    it("PqcKeys: checks the version and the optional fields of PKCS#8", () => {
+        const { params, seed, publicKey, secretKey } = testKey("ML-KEM-512");
+        const parse = (version, ...optional) => parsePrivateKey(pem(der(0x30,
+            der(0x02, version), ML_KEM_512_ALGORITHM, der(0x04, der(0x80, seed)), ...optional
+        ), "PRIVATE KEY"), "ML-KEM");
+        const attributes = der(0xa0), publicField = der(0x81, [0], publicKey);
+
+        // Version 1 means that the public key is present
+        for (const args of [[[0]], [[0], attributes], [[1], publicField], [[1], attributes, publicField]])
+            assert.deepStrictEqual(parse(...args), { params, secretKey, seed });
+
+        for (const args of [
+            [[]], [[1]], [[2]], [[0, 0]], [[0], publicField], [[1], attributes], [[2], publicField],
+            [[0], der(0x05)], [[0], attributes, attributes], [[1], publicField, attributes], [[1], publicField, der(0x05)]
+        ])
+            assertOperationError(() => parse(...args), "Invalid private key: not a PKCS#8 structure.");
     }),
 
     it("PqcKeys: rejects malformed private key ASN.1", () => {

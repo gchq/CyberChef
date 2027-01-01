@@ -50,6 +50,8 @@ const OCTET_STRING = 0x04;
 const OBJECT_IDENTIFIER = 0x06;
 const SEQUENCE = 0x30;
 const SEED = 0x80; // [0] IMPLICIT OCTET STRING
+const ATTRIBUTES = 0xa0; // [0] IMPLICIT SET, in PKCS#8
+const PUBLIC_KEY = 0x81; // [1] IMPLICIT BIT STRING, in PKCS#8
 
 /**
  * Compares two byte arrays.
@@ -160,7 +162,8 @@ function checkSecretKey(params, secretKey) {
             noble.decapsulate(new Uint8Array(noble.lengths.cipherText), secretKey);
             valid = true;
         } else {
-            // The key contains a hash of the public key, after two 32-byte values
+            // The key contains a hash of the public key, after two 32-byte values. This checks that
+            // it matches the public key derived from the private key, not that every part is intact.
             const hash = shake256(noble.getPublicKey(secretKey), { dkLen: 64 });
             valid = equalBytes(hash, secretKey.subarray(64, 128));
         }
@@ -173,8 +176,8 @@ function checkSecretKey(params, secretKey) {
 }
 
 /**
- * Extracts the DER structure with the given label from a PEM text. Other PEM blocks are skipped,
- * so a public and a private key can be in the same text.
+ * Extracts the DER structure with the given label from a PEM text. Blocks with another label are
+ * skipped, so a public and a private key can be in the same text.
  *
  * @param {string} text
  * @param {string} label
@@ -192,6 +195,8 @@ function pemToDer(text, label) {
             throw new OperationError("Provided key is a public key, but a private key is required.");
         throw new OperationError(`PEM header '-----BEGIN ${label}-----' not found.`);
     }
+    if (labels.indexOf(label) !== labels.lastIndexOf(label))
+        throw new OperationError(`The text contains more than one '-----BEGIN ${label}-----' block.`);
 
     const header = `-----BEGIN ${label}-----`,
         footer = `-----END ${label}-----`,
@@ -301,14 +306,33 @@ function encodeOid(oid) {
 }
 
 /**
- * Checks that the leading elements of a SEQUENCE have the given tags.
+ * Checks that a SEQUENCE consists of elements with exactly the given tags.
  *
  * @param {Object[]} elements
  * @param {number[]} tags
  * @returns {boolean}
  */
 function hasTags(elements, tags) {
-    return tags.every((tag, i) => elements[i]?.tag === tag);
+    return elements.length === tags.length && tags.every((tag, i) => elements[i].tag === tag);
+}
+
+/**
+ * Checks that the elements of a SEQUENCE form a PKCS#8 structure (RFC 5958). The optional
+ * attributes and public key are accepted, but their contents are not used.
+ *
+ * @param {Object[]} elements
+ * @returns {boolean}
+ */
+function isPkcs8(elements) {
+    const optional = elements.slice(3);
+    if (optional[0]?.tag === ATTRIBUTES) optional.shift();
+
+    // The version is 1 if the public key is present, and 0 otherwise
+    const version = hasTags(optional, [PUBLIC_KEY]) ? 1 : 0;
+    if (!version && optional.length) return false;
+
+    return hasTags(elements.slice(0, 3), [INTEGER, SEQUENCE, OCTET_STRING]) &&
+        equalBytes(elements[0].value, [version]);
 }
 
 /**
@@ -320,7 +344,7 @@ function hasTags(elements, tags) {
  */
 function readAlgorithm(bytes, family) {
     const elements = readDer(bytes, "algorithm identifier");
-    if (!hasTags(elements, [OBJECT_IDENTIFIER]))
+    if (elements[0]?.tag !== OBJECT_IDENTIFIER)
         throw new OperationError("Invalid key: the algorithm identifier is missing.");
 
     const oid = decodeOid(elements[0].value);
@@ -328,6 +352,8 @@ function readAlgorithm(bytes, family) {
     if (!params)
         throw new OperationError(`Provided key is not an ${family} key (algorithm OID ${oid}).`);
     checkFamily(params, family);
+    if (elements.length !== 1)
+        throw new OperationError(`Invalid ${params.name} key: the algorithm identifier must not have parameters.`);
     return params;
 }
 
@@ -417,7 +443,7 @@ export function parsePrivateKey(text, family) {
     }
 
     const elements = readSequence(pemToDer(text, PRIVATE_LABEL), "private key");
-    if (!hasTags(elements, [INTEGER, SEQUENCE, OCTET_STRING]))
+    if (!isPkcs8(elements))
         throw new OperationError("Invalid private key: not a PKCS#8 structure.");
     const params = readAlgorithm(elements[1].value, family);
 
@@ -435,7 +461,7 @@ export function parsePrivateKey(text, family) {
             break;
         case SEQUENCE: {
             const both = readDer(inner[0].value, name);
-            if (both.length !== 2 || !hasTags(both, [OCTET_STRING, OCTET_STRING]))
+            if (!hasTags(both, [OCTET_STRING, OCTET_STRING]))
                 throw new OperationError(`Invalid ${name}: expected a seed and an expanded key.`);
             seed = both[0].value.slice();
             secretKey = both[1].value.slice();
