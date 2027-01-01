@@ -12,6 +12,11 @@ import { formatByteStr, formatDnObj } from "../lib/PublicKey.mjs";
 import Operation from "../Operation.mjs";
 import Utils from "../Utils.mjs";
 
+const EDDSA_ALGORITHMS = new Map([
+    ["1.3.101.112", { name: "Ed25519", byteLength: 32, spkiPrefix: "302a300506032b6570032100" }],
+    ["1.3.101.113", { name: "Ed448", byteLength: 57, spkiPrefix: "3043300506032b6571033a00" }],
+]);
+
 /**
  * Parse X.509 certificate operation
  */
@@ -86,9 +91,23 @@ class ParseX509Certificate extends Operation {
             sn = cert.getSerialNumberHex(),
             issuer = cert.getIssuer(),
             subject = cert.getSubject(),
-            pk = cert.getPublicKey(),
             pkFields = [],
-            sig = cert.getSignatureValueHex();
+            sig = cert.getSignatureValueHex(),
+            rawSigAlgField = cert.getSignatureAlgorithmField(),
+            sigAlgField = EDDSA_ALGORITHMS.get(rawSigAlgField)?.name || rawSigAlgField,
+            rawSigAlgName = cert.getSignatureAlgorithmName(),
+            sigAlgName = EDDSA_ALGORITHMS.get(rawSigAlgName)?.name || rawSigAlgName;
+
+        let pk,
+            isEddsaPk = false;
+        try {
+            pk = cert.getPublicKey();
+        } catch (err) {
+            pk = parseEddsaPublicKey(cert);
+            if (!pk) throw err;
+            isEddsaPk = true;
+            cert.getPublicKey = () => pk;
+        }
 
         let pkStr = "",
             sigStr = "",
@@ -100,7 +119,16 @@ class ParseX509Certificate extends Operation {
             value: pk.type
         });
 
-        if (pk.type === "EC") { // ECDSA
+        if (isEddsaPk) { // EdDSA (Ed25519 / Ed448)
+            pkFields.push({
+                key: "Length",
+                value: pk.bitLength + " bits"
+            });
+            pkFields.push({
+                key: "pub",
+                value: formatByteStr(pk.pubKeyHex, 16, 18)
+            });
+        } else if (pk.type === "EC") { // ECDSA
             pkFields.push({
                 key: "Curve Name",
                 value: pk.curveName
@@ -160,10 +188,12 @@ class ParseX509Certificate extends Operation {
 
         // Signature fields
         let breakoutSig = false;
-        try {
-            breakoutSig = r.ASN1HEX.dump(sig).indexOf("SEQUENCE") === 0;
-        } catch (err) {
-            // Error processing signature, output without further breakout
+        if (!EDDSA_ALGORITHMS.has(rawSigAlgName)) {
+            try {
+                breakoutSig = r.ASN1HEX.dump(sig).indexOf("SEQUENCE") === 0;
+            } catch (err) {
+                // Error processing signature, output without further breakout
+            }
         }
 
         if (breakoutSig) { // DSA or ECDSA
@@ -185,7 +215,7 @@ class ParseX509Certificate extends Operation {
 
         return `Version:          ${cert.version} (0x${Utils.hex(cert.version - 1)})
 Serial number:    ${new r.BigInteger(sn, 16).toString()} (0x${sn})
-Algorithm ID:     ${cert.getSignatureAlgorithmField()}
+Algorithm ID:     ${sigAlgField}
 Validity
   Not Before:     ${nbDate} (dd-mm-yyyy hh:mm:ss) (${cert.getNotBefore()})
   Not After:      ${naDate} (dd-mm-yyyy hh:mm:ss) (${cert.getNotAfter()})
@@ -200,7 +230,7 @@ Fingerprints
 Public Key
 ${pkStr.slice(0, -1)}
 Certificate Signature
-  Algorithm:      ${cert.getSignatureAlgorithmName()}
+  Algorithm:      ${sigAlgName}
 ${sigStr}
 
 Extensions
@@ -225,6 +255,36 @@ function formatDate (dateStr) {
         dateStr[8] + dateStr[9] + ":" +
         dateStr[10] + dateStr[11] + ":" +
         dateStr[12] + dateStr[13];
+}
+
+/**
+ * Parses an EdDSA (RFC 8410) SubjectPublicKeyInfo from a jsrsasign X509 instance.
+ *
+ * @param {Object} cert
+ * @returns {Object|null}
+ */
+function parseEddsaPublicKey(cert) {
+    try {
+        const spkiHex = cert.getPublicKeyHex()?.toLowerCase();
+        if (typeof spkiHex !== "string") return null;
+
+        for (const eddsa of EDDSA_ALGORITHMS.values()) {
+            if (spkiHex.startsWith(eddsa.spkiPrefix) &&
+                spkiHex.length === eddsa.spkiPrefix.length + eddsa.byteLength * 2) {
+                const pubKeyHex = spkiHex.slice(eddsa.spkiPrefix.length);
+                if (!/^[0-9a-f]+$/.test(pubKeyHex)) return null;
+
+                return {
+                    type: eddsa.name,
+                    bitLength: eddsa.byteLength * 8,
+                    pubKeyHex
+                };
+            }
+        }
+        return null;
+    } catch (err) {
+        return null;
+    }
 }
 
 export default ParseX509Certificate;
