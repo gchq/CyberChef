@@ -34,9 +34,17 @@
         <script type="application/javascript">
             "use strict";
 
-            // Load theme before the preloader is shown
+            // Load theme before the preloader is shown.
+            // A saved theme wins; otherwise follow the browser color scheme.
             try {
-                document.querySelector(":root").className = (JSON.parse(localStorage.getItem("options")) || {}).theme;
+                var saved = JSON.parse(localStorage.getItem("options")) || {};
+                var theme = saved.theme;
+                if (!theme && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
+                    theme = "dark";
+                }
+                if (theme) {
+                    document.documentElement.className = theme;
+                }
             } catch (err) {
                 // LocalStorage access is denied by security settings
             }

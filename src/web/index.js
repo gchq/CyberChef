@@ -39,6 +39,9 @@ function main() {
         "Magic"
     ];
 
+    const prefersDarkTheme = typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-color-scheme: dark)").matches;
+
     const defaultOptions = {
         updateUrl:           true,
         showHighlighter:     true,
@@ -46,7 +49,7 @@ function main() {
         showErrors:          true,
         errorTimeout:        4000,
         attemptHighlight:    true,
-        theme:               "classic",
+        theme:               prefersDarkTheme ? "dark" : "classic",
         useMetaKey:          false,
         logLevel:            "info",
         autoMagic:           true,
