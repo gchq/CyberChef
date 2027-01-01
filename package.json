@@ -135,7 +135,7 @@
     "flat": "^6.0.1",
     "geodesy": "1.1.3",
     "handlebars": "^4.7.10",
-    "highlight.js": "^11.12.0",
+    "highlight.js": "^11.13.0",
     "ieee754": "^1.2.1",
     "jimp": "^1.7.0",
     "jq-web": "^0.5.1",
