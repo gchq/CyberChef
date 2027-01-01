@@ -78,11 +78,33 @@ export function readNullTerminated(bytes, start, encoding) {
 
 const ID3_ENCODINGS = ["iso-8859-1", "utf-16", "utf-16be", "utf-8"];
 
+/** @returns {boolean} Whether *bytes* starts with a UTF-16 byte order mark. */
+export function hasUtf16Bom(bytes) {
+    return bytes && bytes.length >= 2 &&
+        ((bytes[0] === 0xfe && bytes[1] === 0xff) || (bytes[0] === 0xff && bytes[1] === 0xfe));
+}
+
+/**
+ * @returns {TextDecoder} Decoder for the ID3v2 encoding byte.
+ *
+ * WHATWG `TextDecoder("utf-16")` is always little-endian and does not use the
+ * BOM to pick an endianness, so encoding 1 must inspect the BOM explicitly.
+ */
+export function id3TextDecoder(encoding, bytes) {
+    const label = ID3_ENCODINGS[encoding] || "utf-16";
+    if (label === "utf-16") {
+        return new TextDecoder(bytes?.[0] === 0xfe && bytes?.[1] === 0xff ? "utf-16be" : "utf-16le");
+    }
+    return new TextDecoder(label);
+}
+
 /** @returns {string} Text decoded using ID3v2 encoding byte (0=latin1, 1=utf16, 2=utf16be, 3=utf8). */
 export function decodeText(bytes, encoding) {
     if (!bytes || bytes.length === 0) return "";
     try {
-        return new TextDecoder(ID3_ENCODINGS[encoding] || "utf-16").decode(bytes);
+        const decoder = id3TextDecoder(encoding, bytes);
+        // Strip the BOM ourselves so both endiannesses decode identically.
+        return decoder.decode(encoding === 1 && hasUtf16Bom(bytes) ? bytes.subarray(2) : bytes);
     } catch {
         return safeUtf8(bytes);
     }

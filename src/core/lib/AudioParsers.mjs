@@ -12,6 +12,7 @@ import {
     ascii4, indexOfAscii,
     u32be, u32le, u16le, u64le, synchsafeToInt,
     decodeUtf16LE, readNullTerminated, decodeText,
+    id3TextDecoder, hasUtf16Bom,
     safeUtf8, decodeLatin1Trim,
 } from "./AudioBytes.mjs";
 
@@ -27,6 +28,36 @@ export function parseMp3(b, report) {
     }
 }
 
+/**
+ * Decodes an ID3v2 text frame payload (encoding byte already removed).
+ * ID3v2.4 allows multiple values separated by a null of the encoding's width;
+ * keep them distinguishable instead of concatenating them.
+ */
+function decodeId3TextFrame(data, encoding) {
+    if (!data || data.length === 0) return "";
+    const decoder = id3TextDecoder(encoding, data);
+    const start = encoding === 1 && hasUtf16Bom(data) ? 2 : 0;
+    const unit = encoding === 1 || encoding === 2 ? 2 : 1;
+
+    const parts = [];
+    let partStart = start;
+    for (let i = start; i + unit <= data.length; i += unit) {
+        let isTerminator = true;
+        for (let j = 0; j < unit; j++) {
+            if (data[i + j] !== 0) {
+                isTerminator = false;
+                break;
+            }
+        }
+        if (isTerminator) {
+            parts.push(decoder.decode(data.subarray(partStart, i)).replace(/\u0000/g, "").trim());
+            partStart = i + unit;
+        }
+    }
+    parts.push(decoder.decode(data.subarray(partStart)).replace(/\u0000/g, "").trim());
+    return parts.filter(Boolean).join("; ");
+}
+
 /** Iterates ID3v2 frames and populates the report. */
 function processId3v2(b, report) {
     report.detections.metadata_systems.push("id3v2");
@@ -40,7 +71,7 @@ function processId3v2(b, report) {
 
             if (f.id[0] === "T" && f.id !== "TXXX") {
                 const text = f.data?.length >= 1 ?
-                    decodeText(f.data.slice(1), f.data[0]).replace(/\u0000/g, "").trim() :
+                    decodeId3TextFrame(f.data.slice(1), f.data[0]) :
                     "";
                 entry.decoded = text;
                 if (f.id === "TLEN") {
@@ -184,22 +215,97 @@ export function parseFlac(b, report, maxTextBytes) {
     }
 }
 
+/** @returns {boolean} Whether *b* starts with the ASCII string *s*. */
+function startsWithAscii(b, s) {
+    if (b.length < s.length) return false;
+    for (let i = 0; i < s.length; i++) {
+        if (b[i] !== s.charCodeAt(i)) return false;
+    }
+    return true;
+}
+
+/**
+ * Reassembles Ogg packets from page headers and lacing values.
+ * A Vorbis comment packet followed by embedded cover art can span several
+ * pages; reading it as one contiguous byte range would include "OggS" headers.
+ */
+function reassembleOggPackets(b, limit) {
+    const packets = [];
+    let current = [];
+    let activeSerial = null;
+    let off = 0;
+
+    while (off + 27 <= limit && ascii4(b, off) === "OggS") {
+        const headerType = b[off + 5];
+        const serial = u32le(b, off + 14);
+        const nseg = b[off + 26];
+        const tableOff = off + 27;
+        if (tableOff + nseg > limit) break;
+
+        // Header type bit 0 marks a packet continued from the previous page
+        // of the same logical bitstream.
+        if (!(headerType & 0x01) || serial !== activeSerial) current = [];
+        activeSerial = serial;
+
+        let bodyOff = tableOff + nseg;
+        for (let i = 0; i < nseg; i++) {
+            const len = b[tableOff + i];
+            if (bodyOff + len > limit) return packets;
+            current.push(b.slice(bodyOff, bodyOff + len));
+            bodyOff += len;
+            if (len < 255) {
+                const size = current.reduce((sum, chunk) => sum + chunk.length, 0);
+                const packet = new Uint8Array(size);
+                let pos = 0;
+                for (const chunk of current) {
+                    packet.set(chunk, pos);
+                    pos += chunk.length;
+                }
+                packets.push(packet);
+                current = [];
+            }
+        }
+        off = bodyOff;
+    }
+    return packets;
+}
+
 /** Parses OGG/Opus Vorbis comments. */
 export function parseOgg(b, report) {
     if (!report.detections.metadata_systems.includes("ogg_opus_tags")) report.detections.metadata_systems.push("ogg_opus_tags");
 
     const scanEnd = Math.min(b.length, 1024 * 1024);
+    const packets = reassembleOggPackets(b, scanEnd);
     let tags = null;
-    const opusTagsIdx = indexOfAscii(b, "OpusTags", 0, scanEnd);
-    if (opusTagsIdx >= 0) {
-        report.artifact.container.type = "opus";
-        tags = parseVorbisComment(b.slice(opusTagsIdx + 8, scanEnd));
-    } else {
-        const vorbisIdx = indexOfAscii(b, "\x03vorbis", 0, scanEnd);
-        if (vorbisIdx >= 0) tags = parseVorbisComment(b.slice(vorbisIdx + 7, scanEnd));
+    let hasOpusTags = false;
+    for (let i = 0; i < packets.length; i++) {
+        const p = packets[i];
+        if (startsWithAscii(p, "OpusTags")) {
+            hasOpusTags = true;
+            report.artifact.container.type = "opus";
+            tags = parseVorbisComment(p.slice(8));
+            break;
+        }
+        if (startsWithAscii(p, "\x03vorbis") && i + 1 < packets.length) {
+            tags = parseVorbisComment(packets[i + 1]);
+            break;
+        }
     }
 
-    report.tags.raw.ogg = { has_opustags: opusTagsIdx >= 0, has_vorbis_comment: !!tags };
+    // Fallback for truncated OggS headers or non-standard files.
+    if (!tags) {
+        const opusTagsIdx = indexOfAscii(b, "OpusTags", 0, scanEnd);
+        if (opusTagsIdx >= 0) {
+            hasOpusTags = true;
+            report.artifact.container.type = "opus";
+            tags = parseVorbisComment(b.slice(opusTagsIdx + 8, scanEnd));
+        } else {
+            const vorbisIdx = indexOfAscii(b, "\x03vorbis", 0, scanEnd);
+            if (vorbisIdx >= 0) tags = parseVorbisComment(b.slice(vorbisIdx + 7, scanEnd));
+        }
+    }
+
+    report.tags.raw.ogg = { has_opustags: hasOpusTags, has_vorbis_comment: !!tags };
 
     if (tags) {
         if (!report.detections.metadata_systems.includes("vorbis_comments")) report.detections.metadata_systems.push("vorbis_comments");
@@ -451,15 +557,16 @@ function parseId3v1(b) {
     const off = b.length - 128;
     if (b[off] !== 0x54 || b[off + 1] !== 0x41 || b[off + 2] !== 0x47) return null;
 
-    let track = null;
-    if (b[off + 125] === 0x00 && b[off + 126] !== 0x00) track = String(b[off + 126]);
+    // ID3v1.1 repurposes the last two comment bytes: 0x00 + track number.
+    const hasTrack = b[off + 125] === 0x00 && b[off + 126] !== 0x00;
+    const track = hasTrack ? String(b[off + 126]) : null;
 
     return {
         title: decodeLatin1Trim(b.slice(off + 3, off + 33)),
         artist: decodeLatin1Trim(b.slice(off + 33, off + 63)),
         album: decodeLatin1Trim(b.slice(off + 63, off + 93)),
         year: decodeLatin1Trim(b.slice(off + 93, off + 97)),
-        comment: decodeLatin1Trim(b.slice(off + 97, off + 127)),
+        comment: decodeLatin1Trim(b.slice(off + 97, hasTrack ? off + 125 : off + 127)),
         track, genre: String(b[off + 127]),
     };
 }
