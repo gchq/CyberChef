@@ -146,7 +146,7 @@
     "jsesc": "^3.1.0",
     "json5": "^2.2.3",
     "jsonata": "^2.3.3",
-    "jsonpath-plus": "^10.4.0",
+    "jsonpath-plus": "^11.3.1",
     "jsonwebtoken": "9.0.3",
     "jsqr": "^1.4.0",
     "jsrsasign": "^11.1.5",
