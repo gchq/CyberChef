@@ -213,7 +213,7 @@ module.exports = {
         testOpImage(browser, "Image Opacity", "files/Hitchhikers_Guide.jpeg");
         testOpHtml(browser, "Index of Coincidence", "test input", "", /Index of Coincidence: 0.08333333333333333/);
         testOpImage(browser, "Invert Image", "files/Hitchhikers_Guide.jpeg");
-    // testOp(browser, "JPath expression", "test input", "test_output");
+        testOp(browser, "JPath expression", '{"store":{"bicycle":{"color":"red"}}}', '"red"', ["$.store.bicycle.color", "\\n"]);
         testOp(browser, "Jq", '{"a":{"b":1}}', '{"b":1}', [".a"]);
         testOpHtml(browser, "JSON Beautify", "{a:1}", ".json-dict .json-literal", "1");
         // testOp(browser, "JSON Minify", "test input", "test_output");
