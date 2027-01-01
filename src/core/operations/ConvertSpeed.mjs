@@ -61,11 +61,11 @@ const SPEED_UNITS = [
 const SPEED_FACTOR = { // Multiples of m/s
     // Metric
     "Metres per second (m/s)":           1,
-    "Kilometres per hour (km/h)":        0.2778,
+    "Kilometres per hour (km/h)":        1 / 3.6,
 
     // Imperial
     "Miles per hour (mph)":              0.44704,
-    "Knots (kn)":                        0.5144,
+    "Knots (kn)":                        1852 / 3600,
 
     // Comparisons
     "Human hair growth rate":            4.8e-9,

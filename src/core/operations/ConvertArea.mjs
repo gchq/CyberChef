@@ -76,8 +76,8 @@ const AREA_FACTOR = { // Multiples of a square metre
     "Square foot (sq ft)":      0.09290304,
     "Square yard (sq yd)":      0.83612736,
     "Square mile (sq mi)":      2589988.110336,
-    "Perch (sq per)":           42.21,
-    "Rood (ro)":                1011,
+    "Perch (sq per)":           25.29285264,
+    "Rood (ro)":                1011.7141056,
     "International acre (ac)":  4046.8564224,
 
     // US customary units
