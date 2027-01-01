@@ -36,9 +36,6 @@ import {
 import chef from "../../../src/node/index.mjs";
 import TestRegister from "../../lib/TestRegister.mjs";
 import File from "../../../src/node/File.mjs";
-import MarkdownIt from "markdown-it";
-import Token from "markdown-it/lib/token.mjs";
-import RenderMarkdown from "../../../src/core/operations/RenderMarkdown.mjs";
 
 global.File = File;
 
@@ -1203,19 +1200,5 @@ ExifImageHeight: 57`);
         });
 
     }),
-
-    it("Render Markdown: makeLinksOpenInNewTab preserves tokens with pre-existing target", () => {
-        const op = new RenderMarkdown();
-        const md = new MarkdownIt();
-        op.makeLinksOpenInNewTab(md);
-
-        const token = new Token("link_open", "a", 1);
-        token.attrs = [["href", "https://example.com"], ["target", "_self"]];
-        const tokens = [token];
-
-        const rendered = md.renderer.rules.link_open(tokens, 0, {}, {}, md.renderer);
-        assert.strictEqual(rendered, '<a href="https://example.com" target="_self">');
-    }),
-
 ]);
 

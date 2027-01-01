@@ -37,7 +37,7 @@ class RenderMarkdown extends Operation {
                 value: true
             },
             {
-                name: "Open links in new tab.",
+                name: "Open links in new tab",
                 type: "boolean",
                 value: false
             }
