@@ -18,6 +18,8 @@ import NodeDish from "../../../src/node/NodeDish.mjs";
 
 import { operations, toBase32, magic } from "../../../src/node/index.mjs";
 import { sanitise } from "../../../src/node/apiUtils.mjs";
+import NodeRecipe from "../../../src/node/NodeRecipe.mjs";
+import excludedOperations from "../../../src/node/config/excludedOperations.mjs";
 import TestRegister from "../../lib/TestRegister.mjs";
 
 TestRegister.addApiTests([
@@ -252,6 +254,58 @@ TestRegister.addApiTests([
     it("chef.bake: forgiving with operation names", async () =>{
         const result = await chef.bake("hello", ["to base 64"]);
         assert.strictEqual(result.toString(), "aGVsbG8=");
+    }),
+
+    it("chef.bake: finds operations by their display name", async () => {
+        const textInt = await chef.bake("ABC", {
+            op: "Text-Integer Conversion",
+            args: ["Decimal"]
+        });
+        assert.strictEqual(textInt.toString(), "4276803");
+
+        const jsonata = await chef.bake("{\"a\": 1}", {
+            op: "Jsonata Query",
+            args: ["a"]
+        });
+        assert.strictEqual(jsonata.toString(), "1");
+    }),
+
+    it("chef.bake: class-name lookup still works for operations with a different display name", async () => {
+        const result = await chef.bake("ABC", {
+            op: "TextIntegerConverter",
+            args: ["Decimal"]
+        });
+        assert.strictEqual(result.toString(), "4276803");
+    }),
+
+    it("chef.bake: finds the reported operations by their display name", () => {
+        const names = [
+            "Pseudo-Random Prime Generator",
+            "Public Key from Certificate",
+            "Public Key from Private Key",
+            "Text-Integer Conversion",
+            "XPRESS LZ77+Huffman Decompress"
+        ];
+        for (const name of names) {
+            assert.doesNotThrow(() => new NodeRecipe(name), `Could not find operation '${name}' by display name`);
+        }
+    }),
+
+    it("Node API operations should all expose and resolve by their display name", () => {
+        const unresolved = [];
+        for (const op of operations) {
+            if (op.flowControl || excludedOperations.includes(op.opName)) continue;
+            if (!op.displayName) {
+                unresolved.push(`missing displayName on ${op.opName}`);
+                continue;
+            }
+            try {
+                new NodeRecipe(op.displayName);
+            } catch (err) {
+                unresolved.push(op.displayName);
+            }
+        }
+        assert.deepStrictEqual(unresolved, []);
     }),
 
     it("chef.bake: if recipe is empty array, return input as dish", async () => {

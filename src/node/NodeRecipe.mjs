@@ -34,7 +34,8 @@ class NodeRecipe {
         // CASE operation name given. Find operation and validate
         if (typeof ing === "string") {
             const op = operations.find((op) => {
-                return sanitise(op.opName) === sanitise(ing);
+                return sanitise(op.opName) === sanitise(ing) ||
+                    (op.displayName && sanitise(op.displayName) === sanitise(ing));
             });
             if (op) {
                 // Need to validate against case 2
