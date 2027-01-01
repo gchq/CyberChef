@@ -42,6 +42,39 @@ TestRegister.addTests([
         ],
     },
     {
+        name: "Wrap keeps blank lines between paragraphs",
+        input: "abcdef\n\nghi",
+        expectedOutput: "abcd\nef\n\nghi",
+        recipeConfig: [
+            {
+                "op": "Wrap",
+                "args": [4]
+            },
+        ],
+    },
+    {
+        name: "Wrap keeps CRLF line endings and a trailing line break",
+        input: "abcdef\r\n\r\nghi\r\n",
+        expectedOutput: "abcd\nef\r\n\r\nghi\r\n",
+        recipeConfig: [
+            {
+                "op": "Wrap",
+                "args": [4]
+            },
+        ],
+    },
+    {
+        name: "Wrap handles input containing only line breaks",
+        input: "\n\n",
+        expectedOutput: "\n\n",
+        recipeConfig: [
+            {
+                "op": "Wrap",
+                "args": [64]
+            },
+        ],
+    },
+    {
         name: "Wrap rejects zero line width",
         input: "hello",
         expectedOutput: "Line Width must be greater than or equal to 1.",
