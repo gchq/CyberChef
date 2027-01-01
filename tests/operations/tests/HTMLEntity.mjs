@@ -73,6 +73,38 @@ TestRegister.addTests([
         ],
     },
     {
+        name: "To HTML Entity: named, special characters only",
+        input: "<a href='#'>\"Tom & Jerry\"</a> ?!.,+= é ⇌ 😀",
+        expectedOutput: "&lt;a href=&apos;#&apos;&gt;&quot;Tom &amp; Jerry&quot;&lt;/a&gt; ?!.,+= é ⇌ 😀",
+        recipeConfig: [
+            { op: "To HTML Entity", args: [false, "Named entities", true] },
+        ],
+    },
+    {
+        name: "To HTML Entity: numeric, special characters only",
+        input: "<\"&'> é",
+        expectedOutput: "&#60;&#34;&#38;&#39;&#62; é",
+        recipeConfig: [
+            { op: "To HTML Entity", args: [false, "Numeric entities", true] },
+        ],
+    },
+    {
+        name: "To HTML Entity: hex, special characters only",
+        input: "<\"&'> é",
+        expectedOutput: "&#x3c;&#x22;&#x26;&#x27;&#x3e; é",
+        recipeConfig: [
+            { op: "To HTML Entity", args: [false, "Hex entities", true] },
+        ],
+    },
+    {
+        name: "To HTML Entity: special characters only takes precedence over convert all",
+        input: "a<b",
+        expectedOutput: "a&lt;b",
+        recipeConfig: [
+            { op: "To HTML Entity", args: [true, "Named entities", true] },
+        ],
+    },
+    {
         name: "From HTML Entity: named",
         input: "&lt;a href=&apos;#&apos;&gt;&quot;&amp;&quot;&lt;/a&gt;",
         expectedOutput: "<a href='#'>\"&\"</a>",
