@@ -7,6 +7,8 @@
  */
 
 import Chef from "./Chef.mjs";
+import {runExperiment} from "./webmcpExperiment.mjs";
+import {failure} from "./webmcpContract.mjs";
 import OperationConfig from "./config/OperationConfig.json" with { type: "json" };
 import OpModules from "./config/modules/OpModules.mjs";
 import loglevelMessagePrefix from "loglevel-message-prefix";
@@ -53,6 +55,12 @@ self.addEventListener("message", function(e) {
     switch (r.action) {
         case "bake":
             bake(r.data);
+            break;
+        case "evaluate":
+            evaluate(r.data);
+            break;
+        case "validateRecipe":
+            validateRecipe(r.data);
             break;
         case "silentBake":
             silentBake(r.data);
@@ -130,6 +138,35 @@ async function bake(data) {
         });
     }
     self.inputNum = -1;
+}
+
+
+/** @param {Extract<import("./webmcpContract.mjs").ExperimentRequest, {action: "evaluate"}>["data"]} data */
+async function evaluate(data) {
+    let result;
+    try {
+        self.loadRequiredModules(data.recipe);
+        result = await runExperiment(data);
+    } catch (error) {
+        result = failure(error);
+    }
+    self.postMessage({action: "evaluationComplete", data: result}, result.status === "success" ? [result.output] : []);
+}
+
+
+/**
+ * Validate a recipe without baking it.
+ *
+ * @param {Object} data
+ */
+async function validateRecipe(data) {
+    try {
+        self.loadRequiredModules(data.recipeConfig);
+        await self.chef.validateRecipe(data.recipeConfig);
+        self.postMessage({action: "recipeValidated", data: {id: data.id, valid: true}});
+    } catch (err) {
+        self.postMessage({action: "recipeValidated", data: {id: data.id, valid: false, error: err.message || "Invalid recipe"}});
+    }
 }
 
 
