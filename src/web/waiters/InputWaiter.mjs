@@ -1689,10 +1689,9 @@ class InputWaiter {
      */
     handlePostMessage(e) {
         log.debug(e);
-        if ("data" in e && "id" in e.data && "value" in e.data) {
-            if (e.data.id === "setInput") {
-                this.setInput(e.data.value);
-            }
+        // Other scripts can post messages to this window too, with data of any type
+        if (e.data?.id === "setInput" && "value" in e.data) {
+            this.setInput(e.data.value);
         }
     }
 }
