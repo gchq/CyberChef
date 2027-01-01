@@ -435,7 +435,7 @@ Q+47JAY=
 /** @function
  * Clears the current recipe and bakes a new operation.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string|Array<string>} opName - name of operation to be tested, array for multiple ops
  * @param {string} input - input text for test
  * @param {Array<string>|Array<Array<string>>} [args=[]] - arguments, nested if multiple ops
@@ -452,7 +452,7 @@ function bakeOp(browser, opName, input, args=[]) {
 /** @function
  * Clears the current recipe and tests a new operation.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string|Array<string>} opName - name of operation to be tested, array for multiple ops
  * @param {string} input - input text
  * @param {string|RegExp} output - expected output
@@ -466,7 +466,7 @@ function testOp(browser, opName, input, output, args=[]) {
 /** @function
  * Clears the current recipe and tests a new operation with HTML output.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string|Array<string>} opName - name of operation to be tested array for multiple ops
  * @param {string} input - input text
  * @param {string} cssSelector - CSS selector for HTML output
@@ -486,7 +486,7 @@ function testOpHtml(browser, opName, input, cssSelector, output, args=[]) {
 /** @function
  * Clears the current recipe and tests a new Image-based operation.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string|Array<string>} opName - name of operation to be tested array for multiple ops
  * @param {string} filename - filename of image file from samples directory
  * @param {Array<string>|Array<Array<string>>} [args=[]] - arguments, nested if multiple ops
@@ -523,7 +523,7 @@ function testOpImage(browser, opName, filename, args=[]) {
 /** @function
  * Clears the current recipe and tests a new File-based operation.
  *
- * @param {Browser} browser - Nightwatch client
+ * @param {PlaywrightClient} browser - Playwright-backed browser client
  * @param {string|Array<string>} opName - name of operation to be tested array for multiple ops
  * @param {string} filename - filename of file from samples directory
  * @param {string|boolean} cssSelector - CSS selector for HTML output or false for normal text output
