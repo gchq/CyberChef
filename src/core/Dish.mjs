@@ -178,7 +178,7 @@ class Dish {
         this.type = type;
 
         if (!this.valid()) {
-            const sample = Utils.truncate(JSON.stringify(this.value), 25);
+            const sample = Utils.truncate(JSON.stringify(this.value, Utils.jsonReplacer), 25);
             throw new DishError(`Data is not a valid ${Dish.enumLookup(type)}: ${sample}`);
         }
     }
@@ -331,7 +331,7 @@ class Dish {
             case Dish.ARRAY_BUFFER:
                 return this.value.byteLength;
             case Dish.JSON:
-                return JSON.stringify(this.value).length;
+                return JSON.stringify(this.value, Utils.jsonReplacer).length;
             case Dish.FILE:
                 return this.value.size;
             case Dish.LIST_FILE:
@@ -362,13 +362,25 @@ class Dish {
                 );
                 break;
             case Dish.BYTE_ARRAY:
-            case Dish.JSON:
                 // These data types are mutable so they need to be copied by value
                 newDish.set(
                     JSON.parse(JSON.stringify(this.value)),
                     this.type
                 );
                 break;
+            case Dish.JSON: {
+                // Mutable, so copied by value. structuredClone also keeps values that a
+                // JSON round trip cannot, such as the BigInts that CBOR Decode returns.
+                let value;
+                try {
+                    value = structuredClone(this.value);
+                } catch (err) {
+                    // structuredClone is missing, or the value holds something it cannot copy
+                    value = JSON.parse(JSON.stringify(this.value, Utils.jsonReplacer));
+                }
+                newDish.set(value, this.type);
+                break;
+            }
             case Dish.ARRAY_BUFFER:
                 // Slicing an ArrayBuffer returns a new ArrayBuffer with a copy its contents
                 newDish.set(

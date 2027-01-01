@@ -128,6 +128,25 @@ class Utils {
 
 
     /**
+     * A JSON.stringify replacer for BigInt values, which JSON.stringify rejects on its own.
+     * Writes them as exact numbers where JSON.rawJSON is available, otherwise as strings of
+     * their decimal digits.
+     *
+     * @param {string} key
+     * @param {*} value
+     * @returns {*}
+     *
+     * @example
+     * // returns "[18446744073709551615]"
+     * JSON.stringify([18446744073709551615n], Utils.jsonReplacer);
+     */
+    static jsonReplacer(key, value) {
+        if (typeof value !== "bigint") return value;
+        return typeof JSON.rawJSON === "function" ? JSON.rawJSON(value.toString()) : value.toString();
+    }
+
+
+    /**
      * Converts a character or number to its hex representation.
      *
      * @param {char|number} c
