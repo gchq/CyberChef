@@ -29,6 +29,7 @@ import "./tests/ToHTMLEntity.mjs";
 import "./tests/lib/BigIntUtils.mjs";
 import "./tests/lib/PqcKeys.mjs";
 import "./tests/lib/ChartsProtocolPrototypePollution.mjs";
+import "./tests/lib/Sort.mjs";
 import "./tests/ParseQRCode.mjs";
 
 const testStatus = {

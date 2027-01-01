@@ -52,7 +52,7 @@ export function numericSort(a, b) {
     const a_ = a.split(/([^\d]+)/),
         b_ = b.split(/([^\d]+)/);
 
-    for (let i = 0; i < a_.length && i < b.length; ++i) {
+    for (let i = 0; i < a_.length && i < b_.length; ++i) {
         if (isNaN(a_[i]) && !isNaN(b_[i])) return 1; // Numbers after non-numbers
         if (!isNaN(a_[i]) && isNaN(b_[i])) return -1;
         if (isNaN(a_[i]) && isNaN(b_[i])) {
@@ -89,7 +89,7 @@ export function hexadecimalSort(a, b) {
         return isNaN(t) ? v : t;
     });
 
-    for (let i = 0; i < a_.length && i < b.length; ++i) {
+    for (let i = 0; i < a_.length && i < b_.length; ++i) {
         if (isNaN(a_[i]) && !isNaN(b_[i])) return 1; // Numbers after non-numbers
         if (!isNaN(a_[i]) && isNaN(b_[i])) return -1;
         if (isNaN(a_[i]) && isNaN(b_[i])) {
