@@ -129,5 +129,82 @@ TestRegister.addTests([
             },
         ],
     },
+    {
+        name: "ExtractIPAddress IPv6 multiple addresses on one line",
+        input: "2001:0db8:0001:0000:0000:0ab9:C0A8:0102 can be compressed as follows: 2001:db8:1::ab9:C0A8:102.",
+        expectedOutput: "2001:0db8:0001:0000:0000:0ab9:C0A8:0102\n2001:db8:1::ab9:C0A8:102",
+        recipeConfig: [
+            {
+                "op": "Extract IP addresses",
+                "args": [false, true, false, false, false, false]
+            },
+        ],
+    },
+    {
+        name: "ExtractIPAddress IPv6 compressed forms",
+        input: "fe80::1 ::1 2001:db8:: 1::7:8 ::2:3:4:5:6:7:8 a::1",
+        expectedOutput: "fe80::1\n::1\n2001:db8::\n1::7:8\n::2:3:4:5:6:7:8\na::1",
+        recipeConfig: [
+            {
+                "op": "Extract IP addresses",
+                "args": [false, true, false, false, false, false]
+            },
+        ],
+    },
+    {
+        name: "ExtractIPAddress IPv6 does not match double colons in code",
+        input: "std::vector x::y foo::bar",
+        expectedOutput: "",
+        recipeConfig: [
+            {
+                "op": "Extract IP addresses",
+                "args": [false, true, false, false, false, false]
+            },
+        ],
+    },
+    {
+        name: "ExtractIPAddress IPv6 invalid group lengths",
+        input: "12345:: deadbeef::1 1:2:3:4:5:6:7:8:9",
+        expectedOutput: "",
+        recipeConfig: [
+            {
+                "op": "Extract IP addresses",
+                "args": [false, true, false, false, false, false]
+            },
+        ],
+    },
+    {
+        name: "ExtractIPAddress IPv6 trailing compressed and CIDR",
+        input: "route 2001:db8::/32 notes",
+        expectedOutput: "2001:db8::",
+        recipeConfig: [
+            {
+                "op": "Extract IP addresses",
+                "args": [false, true, false, false, false, false]
+            },
+        ],
+    },
+    {
+        name: "ExtractIPAddress IPv6 embedded IPv4 is not truncated",
+        input: "::ffff:192.168.1.1 test",
+        expectedOutput: "192.168.1.1",
+        recipeConfig: [
+            {
+                "op": "Extract IP addresses",
+                "args": [true, true, false, false, false, false]
+            },
+        ],
+    },
+    {
+        name: "ExtractIPAddress IPv6 at end of sentence",
+        input: "the address is fe80::1.",
+        expectedOutput: "fe80::1",
+        recipeConfig: [
+            {
+                "op": "Extract IP addresses",
+                "args": [false, true, false, false, false, false]
+            },
+        ],
+    },
 ]);
 
