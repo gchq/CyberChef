@@ -7,7 +7,7 @@
 import Operation from "../Operation.mjs";
 import OperationError from "../errors/OperationError.mjs";
 import Utils from "../Utils.mjs";
-import argon2 from "argon2-browser";
+import { ArgonType, argon2Hash } from "../lib/Argon2.mjs";
 
 /**
  * Argon2 operation
@@ -74,9 +74,9 @@ class Argon2 extends Operation {
      */
     async run(input, args) {
         const argon2Types = {
-            "Argon2i": argon2.ArgonType.Argon2i,
-            "Argon2d": argon2.ArgonType.Argon2d,
-            "Argon2id": argon2.ArgonType.Argon2id
+            "Argon2i": ArgonType.Argon2i,
+            "Argon2d": ArgonType.Argon2d,
+            "Argon2id": ArgonType.Argon2id
         };
 
         const salt = Utils.convertToByteString(args[0].string || "", args[0].option),
@@ -88,7 +88,7 @@ class Argon2 extends Operation {
             outFormat = args[6];
 
         try {
-            const result = await argon2.hash({
+            const result = await argon2Hash({
                 pass: input,
                 salt,
                 time,

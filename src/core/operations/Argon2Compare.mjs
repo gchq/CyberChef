@@ -5,7 +5,7 @@
  */
 
 import Operation from "../Operation.mjs";
-import argon2 from "argon2-browser";
+import { argon2Verify } from "../lib/Argon2.mjs";
 
 /**
  * Argon2 compare operation
@@ -42,7 +42,7 @@ class Argon2Compare extends Operation {
         const encoded = args[0];
 
         try {
-            await argon2.verify({
+            await argon2Verify({
                 pass: input,
                 encoded
             });
