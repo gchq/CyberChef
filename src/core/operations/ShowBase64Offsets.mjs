@@ -72,25 +72,28 @@ class ShowBase64Offsets extends Operation {
             throw new OperationError("Please enter a string.");
         }
 
+        // The tooltips show the input bytes that are fully encoded by the static section. The first
+        // byte is only partly static at offsets 1 and 2, as is the last byte when there is padding.
+
         // Highlight offset 0
         if (len0 % 4 === 2) {
             staticSection = offset0.slice(0, -3);
             offset0 = "<span data-toggle='tooltip' data-placement='top' title='" +
-                Utils.escapeHtml(fromBase64(staticSection, alphabet).slice(0, -2)) + "'>" +
+                Utils.escapeHtml(Utils.byteArrayToUtf8(input.slice(0, -1))) + "'>" +
                 Utils.escapeHtml(staticSection) + "</span>" +
                 "<span class='hl5'>" + Utils.escapeHtml(offset0.substr(offset0.length - 3, 1)) + "</span>" +
                 "<span class='hl3'>" + Utils.escapeHtml(offset0.substr(offset0.length - 2)) + "</span>";
         } else if (len0 % 4 === 3) {
             staticSection = offset0.slice(0, -2);
             offset0 = "<span data-toggle='tooltip' data-placement='top' title='" +
-                Utils.escapeHtml(fromBase64(staticSection, alphabet).slice(0, -1)) + "'>" +
+                Utils.escapeHtml(Utils.byteArrayToUtf8(input.slice(0, -1))) + "'>" +
                 Utils.escapeHtml(staticSection) + "</span>" +
                 "<span class='hl5'>" + Utils.escapeHtml(offset0.substr(offset0.length - 2, 1)) + "</span>" +
                 "<span class='hl3'>" + Utils.escapeHtml(offset0.substr(offset0.length - 1)) + "</span>";
         } else {
             staticSection = offset0;
             offset0 = "<span data-toggle='tooltip' data-placement='top' title='" +
-                Utils.escapeHtml(fromBase64(staticSection, alphabet)) + "'>" +
+                Utils.escapeHtml(Utils.byteArrayToUtf8(input)) + "'>" +
                 Utils.escapeHtml(staticSection) + "</span>";
         }
 
@@ -106,21 +109,21 @@ class ShowBase64Offsets extends Operation {
         if (len1 % 4 === 2) {
             staticSection = offset1.slice(0, -3);
             offset1 = padding + "<span data-toggle='tooltip' data-placement='top' title='" +
-                Utils.escapeHtml(fromBase64("AA" + staticSection, alphabet).slice(1, -2)) + "'>" +
+                Utils.escapeHtml(Utils.byteArrayToUtf8(input.slice(1, -1))) + "'>" +
                 Utils.escapeHtml(staticSection) + "</span>" +
                 "<span class='hl5'>" + Utils.escapeHtml(offset1.substr(offset1.length - 3, 1)) + "</span>" +
                 "<span class='hl3'>" + Utils.escapeHtml(offset1.substr(offset1.length - 2)) + "</span>";
         } else if (len1 % 4 === 3) {
             staticSection = offset1.slice(0, -2);
             offset1 = padding + "<span data-toggle='tooltip' data-placement='top' title='" +
-                Utils.escapeHtml(fromBase64("AA" + staticSection, alphabet).slice(1, -1)) + "'>" +
+                Utils.escapeHtml(Utils.byteArrayToUtf8(input.slice(1, -1))) + "'>" +
                 Utils.escapeHtml(staticSection) + "</span>" +
                 "<span class='hl5'>" + Utils.escapeHtml(offset1.substr(offset1.length - 2, 1)) + "</span>" +
                 "<span class='hl3'>" + Utils.escapeHtml(offset1.substr(offset1.length - 1)) + "</span>";
         } else {
             staticSection = offset1;
             offset1 = padding +  "<span data-toggle='tooltip' data-placement='top' title='" +
-                Utils.escapeHtml(fromBase64("AA" + staticSection, alphabet).slice(1)) + "'>" +
+                Utils.escapeHtml(Utils.byteArrayToUtf8(input.slice(1))) + "'>" +
                 Utils.escapeHtml(staticSection) + "</span>";
         }
 
@@ -135,21 +138,21 @@ class ShowBase64Offsets extends Operation {
         if (len2 % 4 === 2) {
             staticSection = offset2.slice(0, -3);
             offset2 = padding + "<span data-toggle='tooltip' data-placement='top' title='" +
-                Utils.escapeHtml(fromBase64("AAA" + staticSection, alphabet).slice(2, -2)) + "'>" +
+                Utils.escapeHtml(Utils.byteArrayToUtf8(input.slice(1, -1))) + "'>" +
                 Utils.escapeHtml(staticSection) + "</span>" +
                 "<span class='hl5'>" + Utils.escapeHtml(offset2.substr(offset2.length - 3, 1)) + "</span>" +
                 "<span class='hl3'>" + Utils.escapeHtml(offset2.substr(offset2.length - 2)) + "</span>";
         } else if (len2 % 4 === 3) {
             staticSection = offset2.slice(0, -2);
             offset2 = padding + "<span data-toggle='tooltip' data-placement='top' title='" +
-                Utils.escapeHtml(fromBase64("AAA" + staticSection, alphabet).slice(2, -2)) + "'>" +
+                Utils.escapeHtml(Utils.byteArrayToUtf8(input.slice(1, -1))) + "'>" +
                 Utils.escapeHtml(staticSection) + "</span>" +
                 "<span class='hl5'>" + Utils.escapeHtml(offset2.substr(offset2.length - 2, 1)) + "</span>" +
                 "<span class='hl3'>" + Utils.escapeHtml(offset2.substr(offset2.length - 1)) + "</span>";
         } else {
             staticSection = offset2;
             offset2 = padding +  "<span data-toggle='tooltip' data-placement='top' title='" +
-                Utils.escapeHtml(fromBase64("AAA" + staticSection, alphabet).slice(2)) + "'>" +
+                Utils.escapeHtml(Utils.byteArrayToUtf8(input.slice(1))) + "'>" +
                 Utils.escapeHtml(staticSection) + "</span>";
         }
 
