@@ -30,6 +30,7 @@ import "./tests/lib/BigIntUtils.mjs";
 import "./tests/lib/PqcKeys.mjs";
 import "./tests/lib/ChartsProtocolPrototypePollution.mjs";
 import "./tests/ParseQRCode.mjs";
+import "./tests/WebpackConfig.mjs";
 
 const testStatus = {
     allTestsPassing: true,
