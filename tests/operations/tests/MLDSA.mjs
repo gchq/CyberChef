@@ -23,6 +23,7 @@ const SHA256 = { op: "SHA2", args: ["256", 64, 160] };
 
 const NO_CONTEXT = { option: "UTF8", string: "" };
 const CONTEXT = { option: "UTF8", string: "CyberChef" };
+const LONGEST_CONTEXT = { option: "UTF8", string: "a".repeat(255) };
 
 const KEY_44 = ML_DSA_OPENSSL["ML-DSA-44"];
 const PRIVATE_KEY_44 = PQC_OPENSSL_KEYS["ML-DSA-44"].seedPem;
@@ -155,6 +156,19 @@ TestRegister.addTests([
         "Context encoding must be one of the following: UTF8, Latin1, Hex."),
     signTest("empty context in an unknown encoding", [PRIVATE_KEY_44, { option: "Other", string: "" }, false],
         "Context encoding must be one of the following: UTF8, Latin1, Hex."),
+    signTest("context over the maximum length of the argument", [PRIVATE_KEY_44, { option: "UTF8", string: "a".repeat(1025) }, false],
+        "Context length cannot exceed 1024."),
+    {
+        name: "ML-DSA round trip: context of 255 bytes",
+        input: ML_DSA_MESSAGE,
+        expectedOutput: "Verified OK",
+        recipeConfig: [
+            { op: "ML-DSA Sign", args: [PRIVATE_KEY_44, LONGEST_CONTEXT, false] },
+            { op: "Register", args: ["(.*)", false, false, false] },
+            { op: "Find / Replace", args: [{ option: "Regex", string: "^[\\s\\S]+$" }, ML_DSA_MESSAGE, false, false, false, false] },
+            { op: "ML-DSA Verify", args: [KEY_44.publicKey, "$R0", LONGEST_CONTEXT] }
+        ]
+    },
     {
         name: "ML-DSA Sign: Latin1 context is one byte per character",
         input: ML_DSA_MESSAGE,
@@ -173,9 +187,13 @@ TestRegister.addTests([
     verifyTest("missing context", ML_DSA_MESSAGE, [KEY_44.publicKey, KEY_44.signature, NO_CONTEXT], "Verification Failure"),
     verifyTest("context of 256 bytes", ML_DSA_MESSAGE, [KEY_44.publicKey, KEY_44.signature, { option: "Hex", string: "00".repeat(256) }],
         "Context is too long: expected at most 255 bytes, got 256."),
+    verifyTest("context over the maximum length of the argument", ML_DSA_MESSAGE, [KEY_44.publicKey, KEY_44.signature, { option: "UTF8", string: "a".repeat(1025) }],
+        "Context length cannot exceed 1024."),
 
     // ===== Invalid input: Generate ML-DSA Key Pair =====
     generateTest("unknown parameter set", ["ML-DSA-45", "PEM", ""],
+        "Parameter set must be one of the following: ML-DSA-44, ML-DSA-65, ML-DSA-87."),
+    generateTest("ML-KEM parameter set", ["ML-KEM-512", "PEM", ""],
         "Parameter set must be one of the following: ML-DSA-44, ML-DSA-65, ML-DSA-87."),
     generateTest("seed is not hex", ["ML-DSA-65", "PEM", "seed"],
         "Seed is not valid hex."),

@@ -5,6 +5,7 @@
  */
 
 import Operation from "../Operation.mjs";
+import { cryptNotice } from "../lib/Crypt.mjs";
 import { CONTEXT_ENCODINGS, checkLength, parseContext, parseHex, parsePublicKey } from "../lib/PqcKeys.mjs";
 
 /**
@@ -20,7 +21,7 @@ class MLDSAVerify extends Operation {
 
         this.name = "ML-DSA Verify";
         this.module = "PublicKey";
-        this.description = "Verifies the ML-DSA (FIPS 204, formerly known as Dilithium) signature of a message with the public key. ML-DSA is a post-quantum digital signature algorithm.<br><br>The input is the message itself, not a hash of it. This is pure ML-DSA; the pre-hash variant HashML-DSA is not supported.<br><br>The public key is in PEM format or is raw hex. The key determines the parameter set (ML-DSA-44, ML-DSA-65 or ML-DSA-87). The signature is in hex. The context must be the one that was used to sign the message.<br><br>The output is <code>Verified OK</code> or <code>Verification Failure</code>.";
+        this.description = `Verifies the ML-DSA (FIPS 204, formerly known as Dilithium) signature of a message with the public key. ML-DSA is a post-quantum digital signature algorithm.<br><br>The input is the message itself, not a hash of it. This is pure ML-DSA; the pre-hash variant HashML-DSA is not supported.<br><br>The public key is in PEM format or is raw hex. The key determines the parameter set (ML-DSA-44, ML-DSA-65 or ML-DSA-87). The signature is in hex. The context must be the one that was used to sign the message.<br><br>The output is <code>Verified OK</code> or <code>Verification Failure</code>.<br><br>${cryptNotice}`;
         this.infoURL = "https://wikipedia.org/wiki/ML-DSA";
         this.inputType = "ArrayBuffer";
         this.outputType = "string";
@@ -46,7 +47,8 @@ class MLDSAVerify extends Operation {
                 type: "toggleString",
                 value: "",
                 hint: "Optional, at most 255 bytes",
-                toggleValues: CONTEXT_ENCODINGS
+                toggleValues: CONTEXT_ENCODINGS,
+                maxLength: 1024
             }
         ];
     }
