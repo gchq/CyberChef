@@ -5,6 +5,7 @@
  */
 
 import Operation from "../Operation.mjs";
+import { cryptNotice } from "../lib/Crypt.mjs";
 import { toHexFast } from "../lib/Hex.mjs";
 import { checkLength, parseHex, parsePrivateKey } from "../lib/PqcKeys.mjs";
 
@@ -21,7 +22,7 @@ class MLKEMDecapsulate extends Operation {
 
         this.name = "ML-KEM Decapsulate";
         this.module = "PublicKey";
-        this.description = "Recovers the shared secret from an ML-KEM (FIPS 203, formerly known as Kyber) ciphertext with the private key.<br><br>ML-KEM agrees on a random shared secret. It does not encrypt a message.<br><br>The input is the ciphertext in hex. The private key is in PEM format (PKCS#8, not encrypted) or is the raw expanded key in hex. The key determines the parameter set (ML-KEM-512, ML-KEM-768 or ML-KEM-1024).<br><br>A wrong key or a modified ciphertext does not give an error if the lengths are right. As the standard requires, the result is then a different shared secret (implicit rejection).";
+        this.description = `Recovers the shared secret from an ML-KEM (FIPS 203, formerly known as Kyber) ciphertext with the private key.<br><br>ML-KEM agrees on a random shared secret. It does not encrypt a message.<br><br>The input is the ciphertext in hex. The private key is in PEM format (PKCS#8, not encrypted) or is the raw expanded key in hex. The key determines the parameter set (ML-KEM-512, ML-KEM-768 or ML-KEM-1024).<br><br>A wrong key or a modified ciphertext does not give an error if the lengths are right. As the standard requires, the result is then a different shared secret (implicit rejection).<br><br>${cryptNotice}`;
         this.infoURL = "https://wikipedia.org/wiki/ML-KEM";
         this.inputType = "string";
         this.outputType = "string";

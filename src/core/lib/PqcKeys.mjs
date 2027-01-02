@@ -12,6 +12,7 @@ import { shake256 } from "@noble/hashes/sha3.js";
 import OperationError from "../errors/OperationError.mjs";
 import { fromBase64, toBase64 } from "./Base64.mjs";
 import { fromHex } from "./Hex.mjs";
+import Utils from "../Utils.mjs";
 
 /**
  * The supported parameter sets.
@@ -39,6 +40,16 @@ const MAX_TEXT_LENGTH = 32768;
  * Upper bound on the size of a DER structure. The largest supported key takes about 5 KB.
  */
 const MAX_DER_BYTES = 16384;
+
+/**
+ * Upper bound on the size of a context string (FIPS 204, section 5.2).
+ */
+const MAX_CONTEXT_BYTES = 255;
+
+/**
+ * The encodings of a context string, for the `toggleValues` of the argument.
+ */
+export const CONTEXT_ENCODINGS = ["UTF8", "Latin1", "Hex"];
 
 const PUBLIC_LABEL = "PUBLIC KEY";
 const PRIVATE_LABEL = "PRIVATE KEY";
@@ -101,6 +112,40 @@ export function parseHex(text, name) {
     if (!/^[\da-f]+$/i.test(hex)) throw new OperationError(`${name} is not valid hex.`);
     if (hex.length % 2) throw new OperationError(`${name} is not valid hex: odd number of digits.`);
     return Uint8Array.from(fromHex(hex, "None"));
+}
+
+/**
+ * Reads the context string of an ML-DSA signature.
+ *
+ * Does not use `Utils.convertToByteArray`: it does not report invalid hex, reads an unknown
+ * encoding as Latin1 and reads Latin1 with other characters as UTF-8.
+ *
+ * @param {Object} arg - The value of a toggleString argument
+ * @returns {Uint8Array}
+ */
+export function parseContext({ string, option }) {
+    let context;
+    switch (String(option).toLowerCase()) {
+        case "utf8":
+            context = Uint8Array.from(Utils.strToUtf8ByteArray(string));
+            break;
+        case "latin1": {
+            const codes = Array.from(string, char => char.codePointAt(0));
+            if (codes.some(code => code > 0xff))
+                throw new OperationError("Context has a character that is not Latin1.");
+            context = Uint8Array.from(codes);
+            break;
+        }
+        case "hex":
+            context = string.trim().length ? parseHex(string, "Context") : new Uint8Array(0);
+            break;
+        default:
+            throw new OperationError(`Context encoding must be one of the following: ${CONTEXT_ENCODINGS.join(", ")}.`);
+    }
+
+    if (context.length > MAX_CONTEXT_BYTES)
+        throw new OperationError(`Context is too long: expected at most ${MAX_CONTEXT_BYTES} bytes, got ${context.length}.`);
+    return context;
 }
 
 /**
